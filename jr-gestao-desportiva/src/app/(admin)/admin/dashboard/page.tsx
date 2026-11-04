@@ -20,6 +20,7 @@ import { menuForProfile } from "@/lib/permissions";
 import { getPrisma } from "@/lib/prisma";
 import { profileLabels } from "@/lib/roles";
 import { isMinor } from "@/lib/athletes";
+import { parseAttendanceDate, todayInputValue } from "@/lib/attendance";
 import { dashboardCardsForProfileFromSettings } from "@/lib/system-settings";
 
 const iconByCategory = {
@@ -40,7 +41,7 @@ export default async function AdminDashboardPage() {
 
   const visibleMenus = menuForProfile(user.role);
   const cards = await dashboardCardsForProfileFromSettings(user.role);
-  const values = await loadDashboardValues();
+  const values: Partial<Record<DashboardCardDefinition["id"], string>> = cards.length ? await loadDashboardValues() : {};
 
   return (
     <div className="space-y-6">
@@ -57,6 +58,7 @@ export default async function AdminDashboardPage() {
       </div>
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {cards.length === 0 ? <p className="text-sm text-zinc-600 sm:col-span-2 xl:col-span-4">Nenhum indicador selecionado para este perfil.</p> : null}
         {cards.map((item) => (
           <DashboardCard key={item.id} item={item} value={values[item.id] ?? "0"} />
         ))}
@@ -95,7 +97,7 @@ export default async function AdminDashboardPage() {
               <div>
                 <p className="text-sm font-bold text-white">{profileLabels[user.role]}</p>
                 <p className="mt-1 text-xs leading-5 text-zinc-400">
-                  Cards sensíveis são filtrados antes da renderização do dashboard.
+                  Os indicadores são definidos pelo super admin. Os módulos continuam seguindo as permissões do seu perfil.
                 </p>
               </div>
             </div>
@@ -132,17 +134,16 @@ function DashboardCard({
 }
 
 async function loadDashboardValues() {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = parseAttendanceDate(todayInputValue());
   const tomorrow = new Date(today);
-  tomorrow.setDate(tomorrow.getDate() + 1);
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
   const sevenDaysAgo = new Date(today);
-  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+  sevenDaysAgo.setUTCDate(sevenDaysAgo.getUTCDate() - 7);
   const thirtyDays = new Date(today);
-  thirtyDays.setDate(thirtyDays.getDate() + 30);
-  const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
-  const monthEnd = new Date(today.getFullYear(), today.getMonth() + 1, 0, 23, 59, 59);
-  const weekday = today.getDay();
+  thirtyDays.setUTCDate(thirtyDays.getUTCDate() + 30);
+  const monthStart = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1));
+  const monthEnd = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 0, 23, 59, 59, 999));
+  const weekday = today.getUTCDay();
 
   const [
     activeAthletes,
@@ -171,6 +172,8 @@ async function loadDashboardValues() {
     paymentsThisMonth,
     feesThisMonth,
     exemptAthletes,
+    pendingCallsToday,
+    classesWithoutTeacher,
   ] = await Promise.all([
     getPrisma().athlete.count({ where: { status: "active" } }),
     getPrisma().athlete.findMany({
@@ -236,8 +239,8 @@ async function loadDashboardValues() {
         status: { in: ["absent", "justified_absence"] },
       },
     }),
-    getPrisma().classSchedule.count({ where: { weekday } }),
-    getPrisma().classSchedule.count(),
+    getPrisma().trainingClass.count({ where: { isActive: true, schedules: { some: { weekday } } } }),
+    getPrisma().classSchedule.count({ where: { trainingClass: { isActive: true } } }),
     getPrisma().trainingClass.findMany({
       where: { isActive: true, capacity: { not: null } },
       include: { athletes: { where: { isActive: true } } },
@@ -272,18 +275,27 @@ async function loadDashboardValues() {
     }),
     getPrisma().monthlyFee.findMany({
       where: {
-        referenceMonth: today.getMonth() + 1,
-        referenceYear: today.getFullYear(),
+        referenceMonth: today.getUTCMonth() + 1,
+        referenceYear: today.getUTCFullYear(),
       },
       include: { payments: true },
     }),
     getPrisma().monthlyFee.count({
       where: {
-        referenceMonth: today.getMonth() + 1,
-        referenceYear: today.getFullYear(),
+        referenceMonth: today.getUTCMonth() + 1,
+        referenceYear: today.getUTCFullYear(),
         status: "exempt",
       },
     }),
+    getPrisma().trainingClass.count({
+      where: {
+        isActive: true,
+        schedules: { some: { weekday } },
+        athletes: { some: { isActive: true, OR: [{ weekdays: { isEmpty: true } }, { weekdays: { has: weekday } }] } },
+        attendance: { none: { attendanceDate: today } },
+      },
+    }),
+    getPrisma().trainingClass.count({ where: { isActive: true, teacherId: null, teachers: { none: {} } } }),
   ]);
 
   const minorAthletes = activeAthletesForAge.filter((athlete) =>
@@ -293,7 +305,7 @@ async function loadDashboardValues() {
     (athlete) => isMinor(athlete.birthDate),
   ).length;
   const birthdaysThisMonth = activeAthletesForAge.filter(
-    (athlete) => athlete.birthDate.getMonth() === today.getMonth(),
+    (athlete) => athlete.birthDate.getUTCMonth() === today.getUTCMonth(),
   ).length;
   const athletesWithoutValidMedicalCertificate = activeAthletesWithDocuments.filter(
     (athlete) =>
@@ -334,13 +346,13 @@ async function loadDashboardValues() {
     documentsUnderReview: String(documentsUnderReview),
     athletesWithoutValidMedicalCertificate: String(athletesWithoutValidMedicalCertificate),
     expiredMedicalCertificates: String(expiredMedicalCertificates),
-    pendingCallsToday: "0",
+    pendingCallsToday: String(pendingCallsToday),
     attendanceToday: String(attendanceToday),
     recentAbsences: String(recentAbsences),
-    classesWithLowAttendance: "0",
+    classesWithLowAttendance: "Não configurado",
     classesToday: String(schedulesToday),
     upcomingTrainingSessions: String(activeSchedules),
-    classesWithoutTeacher: "0",
+    classesWithoutTeacher: String(classesWithoutTeacher),
     classesOverCapacity: String(classesOverCapacity),
     upcomingCompetitions: String(upcomingCompetitions),
     calledAthletesWithPendingIssues: String(calledAthletesWithPendingIssues),

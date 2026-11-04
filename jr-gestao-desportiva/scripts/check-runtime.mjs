@@ -95,4 +95,43 @@ assert.equal(modalityTotals.find((item) => item.id === "athletics").absent, 1);
 assert.equal(attendanceSummary([]).percentage, 0);
 assert.deepEqual(attendanceByModality([]), []);
 
-console.log(`${invalidTokens.length + filterCases.length + 17} verificações aprovadas: sessão, filtros, treinadores e presença por modalidade.`);
+const { menuForProfile } = await loadSource("../src/lib/permissions.ts", { "lucide-react": import.meta.resolve("lucide-react") });
+const { dashboardCardDefinitions, dashboardCardIsAllowed, dashboardCardsForProfile } = await loadSource("../src/lib/dashboard-config.ts", { "@/lib/roles": rolesUrl });
+let navigationChecks = 0;
+assert.deepEqual(menuForProfile("SUPER_ADMIN").map((item) => item.href), [
+  "/professor/minhas-turmas", "/professor/chamada", "/admin/dashboard", "/admin/locais", "/admin/modalidades", "/admin/turmas", "/admin/documentos", "/admin/atletas", "/admin/professores", "/admin/provas", "/admin/competicoes", "/admin/agenda", "/admin/mensalidades", "/admin/relatorios", "/admin/usuarios", "/admin/configuracoes",
+]);
+navigationChecks++;
+for (const profile of ["SUPER_ADMIN", "DIRETORIA", "SECRETARIA", "PROFESSOR", "ASSISTENTE", "FINANCEIRO", "CONSULTA"]) {
+  const menu = menuForProfile(profile);
+  assert(!menu.some((item) => item.href === "/admin/presenca" || item.href === "/admin/responsaveis"));
+  assert.equal(menu.some((item) => item.href === "/professor/chamada"), ["SUPER_ADMIN", "DIRETORIA"].includes(profile));
+  assert.deepEqual(dashboardCardsForProfile(profile), []);
+  navigationChecks += 3;
+  for (const card of dashboardCardDefinitions) {
+    assert(dashboardCardIsAllowed(profile, card.id));
+    navigationChecks++;
+  }
+}
+const { retryDatabaseRead } = await loadSource("../src/lib/database-read-retry.ts");
+const connectionError = Object.assign(new Error("DatabaseNotReachable"), { code: "P1001" });
+let attempts = 0;
+assert.equal(await retryDatabaseRead("findMany", async () => { if (++attempts < 3) throw connectionError; return "recovered"; }, async () => {}), "recovered");
+assert.equal(attempts, 3);
+attempts = 0;
+await assert.rejects(() => retryDatabaseRead("findMany", async () => { attempts++; throw connectionError; }, async () => {}));
+assert.equal(attempts, 3);
+for (const operation of ["create", "update", "upsert", "delete", "createMany", "updateMany", "deleteMany"]) {
+  attempts = 0;
+  await assert.rejects(() => retryDatabaseRead(operation, async () => { attempts++; throw connectionError; }, async () => {}));
+  assert.equal(attempts, 1);
+}
+attempts = 0;
+await assert.rejects(() => retryDatabaseRead("findMany", async () => { attempts++; throw Object.assign(new Error("Invalid query"), { code: "P2023" }); }, async () => {}));
+assert.equal(attempts, 1);
+
+const { formatDate } = await loadSource("../src/lib/athletes.ts");
+assert.equal(formatDate(new Date("2026-11-04T00:00:00.000Z")), "04/11/2026");
+assert.equal(formatDate(new Date("2027-01-01T00:00:00.000Z")), "01/01/2027");
+
+console.log(`${invalidTokens.length + filterCases.length + 39 + navigationChecks} verificações aprovadas: sessão, filtros, treinadores, presença, menu, Dashboard, datas e reconexão de leitura.`);

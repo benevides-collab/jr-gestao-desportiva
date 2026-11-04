@@ -7,6 +7,7 @@ import { attendanceStatusLabel, scopedTrainingClassWhere } from "@/lib/attendanc
 import { getCurrentUser } from "@/lib/auth";
 import { canViewAttendance } from "@/lib/permissions";
 import { getPrisma } from "@/lib/prisma";
+import { formatDate } from "@/lib/athletes";
 
 type PageProps = {
   searchParams: Promise<{ turma?: string }>;
@@ -70,7 +71,7 @@ export default async function HistoricoPresencaProfessorPage({
               {attendances.map((attendance) => (
                 <tr key={attendance.id}>
                   <td className="px-4 py-3">
-                    {attendance.attendanceDate.toLocaleDateString("pt-BR")}
+                    {formatDate(attendance.attendanceDate)}
                   </td>
                   <td className="px-4 py-3">
                     <Link href={`/admin/turmas/${attendance.trainingClassId}/presenca`}>

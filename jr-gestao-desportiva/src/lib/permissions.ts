@@ -23,6 +23,7 @@ export type MenuItem = {
   icon: typeof LayoutDashboard;
   allowedProfiles: Profile[];
   description: string;
+  separatorBefore?: boolean;
 };
 
 const allProfiles: Profile[] = [
@@ -66,6 +67,7 @@ export const menuItems: MenuItem[] = [
   {
     href: "/admin/dashboard",
     label: "Dashboard",
+    separatorBefore: true,
     icon: LayoutDashboard,
     allowedProfiles: allProfiles,
     description: "Visão geral administrativa do sistema interno.",
@@ -82,7 +84,7 @@ export const menuItems: MenuItem[] = [
     label: "Documentos",
     icon: FileText,
     allowedProfiles: ["SUPER_ADMIN", "DIRETORIA", "SECRETARIA", "CONSULTA"],
-    description: "Acompanhamento futuro de documentos anuais.",
+    description: "Cadastro dos tipos de documentos exigidos dos atletas.",
   },
   {
     href: "/admin/modalidades",
@@ -109,14 +111,14 @@ export const menuItems: MenuItem[] = [
     href: "/professor/minhas-turmas",
     label: "Minhas Turmas",
     icon: Medal,
-    allowedProfiles: ["PROFESSOR", "ASSISTENTE"],
+    allowedProfiles: classProfiles,
     description: "Turmas vinculadas ao treinador ou assistente.",
   },
   {
     href: "/professor/chamada",
-    label: "Chamada do Dia",
+    label: "Chamada do dia",
     icon: ClipboardCheck,
-    allowedProfiles: ["PROFESSOR", "ASSISTENTE"],
+    allowedProfiles: ["SUPER_ADMIN", "DIRETORIA"],
     description: "Registro diário de presença das turmas.",
   },
   {
@@ -139,13 +141,6 @@ export const menuItems: MenuItem[] = [
     icon: CalendarDays,
     allowedProfiles: ["SUPER_ADMIN", "DIRETORIA", "SECRETARIA", "PROFESSOR", "ASSISTENTE"],
     description: "Calendário de treinos, turmas e eventos.",
-  },
-  {
-    href: "/admin/presenca",
-    label: "Presença",
-    icon: ClipboardCheck,
-    allowedProfiles: classProfiles,
-    description: "Chamadas e presença por turma.",
   },
   {
     href: "/admin/competicoes",
@@ -191,6 +186,14 @@ export const menuItems: MenuItem[] = [
     description: "Configurações administrativas do painel.",
   },
 ];
+
+const menuOrder = [
+  "/professor/minhas-turmas", "/professor/chamada", "/admin/dashboard", "/admin/locais",
+  "/admin/modalidades", "/admin/turmas", "/admin/documentos", "/admin/atletas",
+  "/admin/professores", "/admin/provas", "/admin/competicoes", "/admin/agenda",
+  "/admin/mensalidades", "/admin/relatorios", "/admin/usuarios", "/admin/configuracoes",
+];
+menuItems.sort((a, b) => menuOrder.indexOf(a.href) - menuOrder.indexOf(b.href));
 
 export function canAccess(profile: Profile, allowedProfiles: Profile[]) {
   return profile === "SUPER_ADMIN" || allowedProfiles.includes(profile);

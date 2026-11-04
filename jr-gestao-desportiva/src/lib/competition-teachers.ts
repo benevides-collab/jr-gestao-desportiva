@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import type { DatabaseTransaction } from "@/lib/prisma";
 
 import { isUuid } from "@/lib/page-filters";
 
@@ -8,7 +8,7 @@ export function competitionTeacherIds(form: FormData) {
   return [...new Set(selected.length || form.has("teacherSelection") ? selected : legacy ? [legacy] : [])];
 }
 
-export async function validateCompetitionTeachers(tx: Prisma.TransactionClient, ids: string[], preserved: string[] = []) {
+export async function validateCompetitionTeachers(tx: DatabaseTransaction, ids: string[], preserved: string[] = []) {
   if (ids.some((id) => !isUuid(id))) throw new Error("Treinador inválido.");
   if (!ids.length) return;
   const valid = await tx.staffMember.count({

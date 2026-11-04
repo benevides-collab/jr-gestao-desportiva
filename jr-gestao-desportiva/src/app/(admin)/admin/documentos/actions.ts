@@ -177,7 +177,7 @@ export async function createDocumentType(formData: FormData) {
     },
   });
 
-  redirect("/admin/documentos/tipos");
+  redirect("/admin/documentos");
 }
 
 export async function updateDocumentType(formData: FormData) {
@@ -185,7 +185,7 @@ export async function updateDocumentType(formData: FormData) {
   const id = text(formData, "id");
 
   if (!id) {
-    redirect("/admin/documentos/tipos");
+    redirect("/admin/documentos");
   }
 
   const periodicity = periodicityValue(formData);
@@ -206,7 +206,7 @@ export async function updateDocumentType(formData: FormData) {
     },
   });
 
-  redirect("/admin/documentos/tipos");
+  redirect("/admin/documentos");
 }
 
 export async function uploadAthleteDocumentAction(formData: FormData) {

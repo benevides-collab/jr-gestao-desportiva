@@ -165,7 +165,7 @@ export default async function AdminConfiguracoesPage({ searchParams }: PageProps
           description="Resumo dos tipos de documentos ativos configurados."
           action={
             <Button asChild variant="secondary" size="sm">
-              <Link href="/admin/documentos/tipos">Tipos de documentos</Link>
+              <Link href="/admin/documentos">Tipos de documentos</Link>
             </Button>
           }
         >
@@ -287,13 +287,11 @@ export default async function AdminConfiguracoesPage({ searchParams }: PageProps
         <SettingsCard
           icon={LayoutDashboard}
           title="Personalização do Dashboard"
-          description="Configuração padrão dos cards exibidos conforme perfil e permissão."
+          description="Selecione os indicadores que cada perfil poderá visualizar no Dashboard."
         >
           <div className="space-y-4">
-            <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900">
-              Nesta versão, os cards são definidos em helper centralizado. Os controles
-              abaixo mostram a configuração padrão e ficam preparados para persistência
-              futura no banco.
+            <p className="rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-700">
+              Todos os perfis estão disponíveis para seleção. Marque os indicadores desejados e salve as configurações.
             </p>
             {dashboardCategories.map((category) => {
               const cards = dashboardCardDefinitions.filter(
@@ -328,27 +326,18 @@ export default async function AdminConfiguracoesPage({ searchParams }: PageProps
                           </div>
                           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
                             {profiles.map((profile) => {
-                              const allowed =
-                                profile === "SUPER_ADMIN" ||
-                                card.allowedProfiles.includes(profile);
                               const enabled =
-                                allowed &&
                                 (settings.dashboard[profile] ?? []).includes(card.id);
 
                               return (
                                 <label
                                   key={profile}
-                                  className={
-                                    allowed
-                                      ? "flex items-center gap-2 text-xs font-bold text-zinc-700"
-                                      : "flex items-center gap-2 text-xs font-bold text-zinc-400"
-                                  }
+                                  className="flex items-center gap-2 text-xs font-bold text-zinc-700"
                                 >
                                   <input
                                     name={`dashboard.${profile}.${card.id}`}
                                     type="checkbox"
                                     defaultChecked={enabled}
-                                    disabled={!allowed}
                                     className="size-4 accent-jr-red"
                                   />
                                   {profileLabels[profile]}

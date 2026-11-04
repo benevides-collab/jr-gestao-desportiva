@@ -6,12 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { getCurrentUser } from "@/lib/auth";
 import { scopedTrainingClassWhere, todayInputValue } from "@/lib/attendance";
-import { canManageAttendance } from "@/lib/permissions";
+import { canAccess } from "@/lib/permissions";
 import { getPrisma } from "@/lib/prisma";
 
 export default async function ChamadaPage() {
   const user = await getCurrentUser();
-  if (!user || !canManageAttendance(user.role)) {
+  if (!user || !canAccess(user.role, ["SUPER_ADMIN", "DIRETORIA"])) {
     redirect("/acesso-negado");
   }
 

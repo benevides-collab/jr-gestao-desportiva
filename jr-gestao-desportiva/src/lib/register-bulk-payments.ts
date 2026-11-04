@@ -1,9 +1,9 @@
-import type { Prisma } from "@prisma/client";
+import type { DatabaseTransaction } from "@/lib/prisma";
 
 import type { parseBulkPayments } from "@/lib/bulk-payments";
 import { moneyCents } from "@/lib/payment-calendar";
 
-export async function applyBulkMonthlyPayments(tx: Prisma.TransactionClient, userId: string, batchId: string, batch: ReturnType<typeof parseBulkPayments>) {
+export async function applyBulkMonthlyPayments(tx: DatabaseTransaction, userId: string, batchId: string, batch: ReturnType<typeof parseBulkPayments>) {
   const athletes = await tx.athlete.findMany({
     where: { id: { in: batch.rows.map((row) => row.athleteId) } },
     select: { id: true, guardians: { where: { isFinancialGuardian: true }, select: { guardianId: true }, orderBy: { createdAt: "asc" }, take: 1 } },

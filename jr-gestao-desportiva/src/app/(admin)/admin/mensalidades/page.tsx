@@ -64,7 +64,7 @@ export default async function MonthlyFeesPage({
       <MonthlyFeeTabs active="lancamentos" canManage={canManage} />
       {query.erro === "valores-invalidos" ? <p role="alert" className="rounded-md border border-jr-red/20 bg-jr-red/10 p-3 text-sm font-semibold text-jr-red">Confira os atletas selecionados, a competência, os valores positivos, as datas e as formas de pagamento. Nenhum lançamento deste envio foi gravado.</p> : null}
       {query.sucesso !== undefined && /^\d+$/.test(query.sucesso) ? <p role="status" className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">{query.sucesso} pagamento(s) registrado(s). {query.jaRegistrados && /^\d+$/.test(query.jaRegistrados) && query.jaRegistrados !== "0" ? `${query.jaRegistrados} já constava(m) neste envio e não foi(ram) repetido(s).` : ""}</p> : null}
-      <BulkPaymentEntry key={query.sucesso ?? query.erro ?? "initial"} batchId={randomUUID()} today={today} athletes={allAthletes.map((athlete) => ({ id: athlete.id, name: athlete.fullName, status: athleteStatusLabels[athlete.status], amount: athlete.monthlyFeeAmount?.toFixed(2).replace(".", ",") ?? "" }))} />
+      <BulkPaymentEntry key={query.sucesso ?? query.erro ?? "initial"} batchId={randomUUID()} today={today} initialStatus={query.statusAtleta ?? "all"} athletes={allAthletes.map((athlete) => ({ id: athlete.id, name: athlete.fullName, status: athleteStatusLabels[athlete.status], statusValue: athlete.status, amount: athlete.monthlyFeeAmount?.toFixed(2).replace(".", ",") ?? "" }))} />
     </div>;
   }
   const filters = buildFilters(query);

@@ -16,6 +16,7 @@ import {
 import { getCurrentUser } from "@/lib/auth";
 import { canViewAttendance } from "@/lib/permissions";
 import { getPrisma } from "@/lib/prisma";
+import { formatDate } from "@/lib/athletes";
 
 type PageProps = {
   searchParams: Promise<{
@@ -168,7 +169,7 @@ export default async function AdminPresencaPage({ searchParams }: PageProps) {
                 <dl className="mt-3 grid grid-cols-2 gap-3 text-xs text-zinc-600">
                   <div>
                     <dt className="font-bold uppercase text-zinc-500">Data</dt>
-                    <dd>{attendance.attendanceDate.toLocaleDateString("pt-BR")}</dd>
+                    <dd>{formatDate(attendance.attendanceDate)}</dd>
                   </div>
                   <div>
                     <dt className="font-bold uppercase text-zinc-500">Turma</dt>
@@ -203,7 +204,7 @@ export default async function AdminPresencaPage({ searchParams }: PageProps) {
               {attendances.map((attendance) => (
                 <tr key={attendance.id}>
                   <td className="px-4 py-3">
-                    {attendance.attendanceDate.toLocaleDateString("pt-BR")}
+                    {formatDate(attendance.attendanceDate)}
                   </td>
                   <td className="px-4 py-3 font-bold text-zinc-950">
                     <Link href={`/admin/atletas/${attendance.athleteId}?aba=presenca`}>

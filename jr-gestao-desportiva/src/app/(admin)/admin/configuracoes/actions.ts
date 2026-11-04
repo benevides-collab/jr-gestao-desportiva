@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 
 import { getCurrentUser } from "@/lib/auth";
 import {
@@ -77,6 +78,8 @@ export async function updateSystemSettings(formData: FormData) {
   };
 
   await saveSystemSettings(nextSettings);
+  revalidatePath("/admin/dashboard");
+  revalidatePath("/admin/configuracoes");
   redirect("/admin/configuracoes?salvo=1");
 }
 

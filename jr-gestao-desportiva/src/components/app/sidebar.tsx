@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Menu, ShieldCheck, X } from "lucide-react";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 
 import { BrandLogo } from "@/components/app/brand-logo";
 import { menuForProfile } from "@/lib/permissions";
@@ -28,7 +28,9 @@ export function Sidebar({ user }: SidebarProps) {
       </div>
 
       <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-1 px-4 py-5" aria-label="Menu principal">
-        {navigation.map((item) => (
+        {navigation.map((item, index) => (
+          <Fragment key={item.href}>
+          {item.separatorBefore && index > 0 ? <hr className="my-4 border-zinc-700" /> : null}
           <Link
             key={item.href}
             href={item.href}
@@ -37,6 +39,7 @@ export function Sidebar({ user }: SidebarProps) {
             <item.icon className="size-4 shrink-0" aria-hidden="true" />
             {item.label}
           </Link>
+          </Fragment>
         ))}
       </nav>
 
@@ -99,7 +102,9 @@ export function MobileNav({ user }: SidebarProps) {
               </button>
             </div>
             <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-              {navigation.map((item) => (
+              {navigation.map((item, index) => (
+                <Fragment key={item.href}>
+                {item.separatorBefore && index > 0 ? <hr className="my-4 border-zinc-700" /> : null}
                 <Link
                   key={item.href}
                   href={item.href}
@@ -109,6 +114,7 @@ export function MobileNav({ user }: SidebarProps) {
                   <item.icon className="size-4 shrink-0" aria-hidden="true" />
                   {item.label}
                 </Link>
+                </Fragment>
               ))}
             </nav>
           </aside>
