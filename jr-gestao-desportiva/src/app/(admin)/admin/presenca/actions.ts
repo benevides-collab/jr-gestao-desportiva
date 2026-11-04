@@ -2,6 +2,7 @@
 
 import type { AttendanceStatus } from "@prisma/client";
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 
 import { getCurrentUser } from "@/lib/auth";
 import {
@@ -82,6 +83,17 @@ export async function saveAttendanceCall(formData: FormData) {
       });
     })
   );
+
+  for (const athleteId of athleteIds) revalidatePath(`/admin/atletas/${athleteId}`);
+  for (const path of [
+    `/admin/turmas/${trainingClassId}/presenca`,
+    `/admin/turmas/${trainingClassId}`,
+    "/professor/chamada",
+    "/professor/historico-presenca",
+    "/admin/presenca",
+    "/admin/relatorios/presenca",
+    "/admin/dashboard",
+  ]) revalidatePath(path);
 
   redirect(`/admin/turmas/${trainingClassId}/presenca?data=${attendanceDate.toISOString().slice(0, 10)}`);
 }

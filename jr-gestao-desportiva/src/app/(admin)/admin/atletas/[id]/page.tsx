@@ -72,6 +72,7 @@ import {
 } from "@/lib/documents";
 import { getPrisma } from "@/lib/prisma";
 import { attendanceStatusLabel, attendanceStatusOptions } from "@/lib/attendance";
+import { attendanceSummary, attendanceByModality } from "@/lib/athlete-attendance";
 import { athleteClassStatusLabel, weekdayLabel } from "@/lib/training";
 import {
   medalLabel,
@@ -148,6 +149,7 @@ type AthleteAttendanceRow = {
   trainingClass: {
     name: string;
     modality: {
+      id: string;
       name: string;
     };
   };
@@ -159,6 +161,8 @@ type AthleteAttendanceRow = {
 type AttendanceClassOption = {
   id: string;
   name: string;
+  modalityId: string;
+  modalityName: string;
 };
 
 type GuardianLink = AthleteDetails["guardians"][number];
@@ -203,6 +207,7 @@ type AtletaDetalhesPageProps = {
   searchParams: Promise<{
     aba?: string;
     turma?: string;
+    modalidade?: string;
     dataInicial?: string;
     dataFinal?: string;
     status?: string;
@@ -259,6 +264,7 @@ export default async function AtletaDetalhesrage({
   const attendanceFilters = buildAttendanceFilters(query);
   const attendanceWhere = {
     athleteId: athlete.id,
+    ...(attendanceFilters.modalityId ? { trainingClass: { modalityId: attendanceFilters.modalityId } } : {}),
     ...(attendanceFilters.trainingClassId
       ? { trainingClassId: attendanceFilters.trainingClassId }
       : {}),
@@ -286,7 +292,7 @@ export default async function AtletaDetalhesrage({
         }),
         getPrisma().attendance.findMany({
           where: { athleteId: athlete.id },
-          include: { trainingClass: true },
+          include: { trainingClass: { include: { modality: true } } },
           distinct: ["trainingClassId"],
           orderBy: { trainingClass: { name: "asc" } },
         }),
@@ -297,11 +303,11 @@ export default async function AtletaDetalhesrage({
       [
         ...athlete.classes.map((link) => [
           link.trainingClassId,
-          { id: link.trainingClassId, name: link.trainingClass.name },
+          { id: link.trainingClassId, name: link.trainingClass.name, modalityId: link.trainingClass.modalityId, modalityName: link.trainingClass.modality.name },
         ]),
         ...attendanceClassRows.map((row) => [
           row.trainingClassId,
-          { id: row.trainingClassId, name: row.trainingClass.name },
+          { id: row.trainingClassId, name: row.trainingClass.name, modalityId: row.trainingClass.modalityId, modalityName: row.trainingClass.modality.name },
         ]),
       ].map(([id, value]) => [id, value as AttendanceClassOption])
     ).values()
@@ -1261,6 +1267,7 @@ function parseFilterDate(value: string | undefined, endOfDay = false) {
 
 function buildAttendanceFilters(query: {
   turma?: string;
+  modalidade?: string;
   dataInicial?: string;
   dataFinal?: string;
   status?: string;
@@ -1274,6 +1281,7 @@ function buildAttendanceFilters(query: {
       : null;
 
   return {
+    modalityId: query.modalidade || null,
     trainingClassId: query.turma || null,
     dateFrom,
     dateTo,
@@ -1341,15 +1349,10 @@ function AttendanceTab({
     );
   }
 
-  const total = attendances.length;
-  const present = attendances.filter((item) => item.status === "present").length;
-  const partial = attendances.filter((item) => item.status === "partial").length;
-  const absences = attendances.filter((item) => item.status === "absent").length;
-  const justifiedAbsences = attendances.filter(
-    (item) => item.status === "justified_absence"
-  ).length;
-  const attendancePercentage =
-    total > 0 ? Math.round(((present + partial) / total) * 100) : 0;
+  const summary = attendanceSummary(attendances);
+  const modalitySummary = attendanceByModality(attendances);
+  const modalityOptions = [...new Map(classOptions.map((item) => [item.modalityId, { id: item.modalityId, name: item.modalityName }])).values()]
+    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 
   return (
     <div className="space-y-4">
@@ -1358,8 +1361,16 @@ function AttendanceTab({
           <CardTitle>Filtros de presença</CardTitle>
         </CardHeader>
         <CardContent>
-          <form className="grid gap-4 md:grid-cols-5">
+          <p className="mb-4 text-sm text-zinc-600">As chamadas salvas nas turmas aparecem aqui automaticamente, vinculadas à modalidade de cada treino.</p>
+          <form className="grid gap-4 md:grid-cols-6">
             <input type="hidden" name="aba" value="presenca" />
+            <div className="space-y-2">
+              <Label htmlFor="modalidadePresenca">Modalidade</Label>
+              <select id="modalidadePresenca" name="modalidade" defaultValue={filters.modalityId ?? ""} className="h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm font-semibold text-zinc-950">
+                <option value="">Todas as modalidades</option>
+                {modalityOptions.map((modality) => <option key={modality.id} value={modality.id}>{modality.name}</option>)}
+              </select>
+            </div>
             <div className="space-y-2 md:col-span-2">
               <Label htmlFor="turma">Turma</Label>
               <select
@@ -1371,7 +1382,7 @@ function AttendanceTab({
                 <option value="">Todas as turmas</option>
                 {classOptions.map((option) => (
                   <option key={option.id} value={option.id}>
-                    {option.name}
+                    {option.modalityName} — {option.name}
                   </option>
                 ))}
               </select>
@@ -1411,11 +1422,11 @@ function AttendanceTab({
               </select>
             </div>
             {filters.hasInvalidDateRange ? (
-              <div className="rounded-md border border-jr-red/20 bg-jr-red/10 p-3 text-sm font-bold text-jr-red md:col-span-5">
+              <div className="rounded-md border border-jr-red/20 bg-jr-red/10 p-3 text-sm font-bold text-jr-red md:col-span-6">
                 Data final não pode ser anterior à data inicial.
               </div>
             ) : null}
-            <div className="flex flex-wrap gap-2 md:col-span-5 md:justify-end">
+            <div className="flex flex-wrap gap-2 md:col-span-6 md:justify-end">
               <Button asChild variant="secondary">
                 <Link href={`/admin/atletas/${athlete.id}?aba=presenca`}>
                   Limpar filtros
@@ -1428,12 +1439,46 @@ function AttendanceTab({
       </Card>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <SummaryCard label="Total de registros" value={String(total)} />
-        <SummaryCard label="Presenças" value={String(present + partial)} />
-        <SummaryCard label="Faltas" value={String(absences)} />
-        <SummaryCard label="Faltas justificadas" value={String(justifiedAbsences)} />
-        <SummaryCard label="Percentual de presença" value={`${attendancePercentage}%`} />
+        <SummaryCard label="Total de registros" value={String(summary.total)} />
+        <SummaryCard label="Presenças" value={String(summary.present)} />
+        <SummaryCard label="Faltas" value={String(summary.absent)} />
+        <SummaryCard label="Faltas justificadas" value={String(summary.justified)} />
+        <SummaryCard label="Percentual de presença" value={`${summary.percentage}%`} />
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Presença por modalidade</CardTitle>
+          <p className="mt-2 text-sm text-zinc-600">Resumo dos registros conforme os filtros selecionados. Presenças incluem atrasos e participação parcial.</p>
+        </CardHeader>
+        <CardContent className="overflow-x-auto p-0">
+          <table className="w-full min-w-[720px] text-left text-sm">
+            <thead className="bg-zinc-100 text-xs uppercase text-zinc-600">
+              <tr>
+                <th className="px-4 py-3">Modalidade</th>
+                <th className="px-4 py-3">Chamadas</th>
+                <th className="px-4 py-3">Presenças</th>
+                <th className="px-4 py-3">Faltas</th>
+                <th className="px-4 py-3">Faltas justificadas</th>
+                <th className="px-4 py-3">Frequência</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-zinc-200">
+              {modalitySummary.map((modality) => (
+                <tr key={modality.id}>
+                  <td className="px-4 py-3 font-bold text-zinc-950">{modality.name}</td>
+                  <td className="px-4 py-3">{modality.total}</td>
+                  <td className="px-4 py-3">{modality.present}</td>
+                  <td className="px-4 py-3">{modality.absent}</td>
+                  <td className="px-4 py-3">{modality.justified}</td>
+                  <td className="px-4 py-3">{modality.percentage}%</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {modalitySummary.length === 0 ? <p className="p-4 text-sm text-zinc-600">Nenhuma chamada registrada para os filtros selecionados.</p> : null}
+        </CardContent>
+      </Card>
 
     <Card>
       <CardHeader>
@@ -1455,7 +1500,7 @@ function AttendanceTab({
             {attendances.map((attendance) => (
               <tr key={attendance.id}>
                 <td className="px-4 py-3">
-                  {attendance.attendanceDate.toLocaleDateString("pt-BR")}
+                  {formatDate(attendance.attendanceDate)}
                 </td>
                 <td className="px-4 py-3 font-bold text-zinc-950">
                   {attendance.trainingClass.name}

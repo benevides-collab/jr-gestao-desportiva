@@ -8,7 +8,7 @@ import { getPrisma } from "@/lib/prisma";
 export { attendanceStatusLabel, attendanceStatusOptions } from "@/lib/attendance-status";
 
 export function todayInputValue() {
-  return new Date().toISOString().slice(0, 10);
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
 }
 
 export function parseAttendanceDate(value: string | null | undefined) {

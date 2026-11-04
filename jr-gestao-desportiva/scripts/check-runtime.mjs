@@ -82,4 +82,17 @@ assert.deepEqual(competitionTeacherIds(teacherForm), []);
 assert.deepEqual(competitionTeacherNames({ responsibleTeacher: { fullName: "Ana" }, teachers: [{ staffMember: { fullName: "Bruno" } }, { staffMember: { fullName: "Ana" } }] }), ["Ana", "Bruno"]);
 assert.deepEqual(competitionTeacherNames({ responsibleTeacher: { fullName: "Ana" } }), ["Ana"]);
 
-console.log(`${invalidTokens.length + filterCases.length + 11} verificações aprovadas: sessão, filtros e treinadores de competições.`);
+const { attendanceSummary, attendanceByModality } = await loadSource("../src/lib/athlete-attendance.ts");
+const sampleAttendance = ["present", "partial", "late", "absent", "justified_absence", "medical_leave"].map((status, index) => ({
+  status,
+  trainingClass: { modality: index < 3 ? { id: "swimming", name: "Natação" } : { id: "athletics", name: "Atletismo" } },
+}));
+assert.deepEqual(attendanceSummary(sampleAttendance), { total: 6, present: 3, absent: 1, justified: 1, percentage: 50 });
+const modalityTotals = attendanceByModality(sampleAttendance);
+assert.equal(modalityTotals[0].name, "Atletismo");
+assert.deepEqual(modalityTotals.find((item) => item.id === "swimming"), { id: "swimming", name: "Natação", total: 3, present: 3, absent: 0, justified: 0, percentage: 100 });
+assert.equal(modalityTotals.find((item) => item.id === "athletics").absent, 1);
+assert.equal(attendanceSummary([]).percentage, 0);
+assert.deepEqual(attendanceByModality([]), []);
+
+console.log(`${invalidTokens.length + filterCases.length + 17} verificações aprovadas: sessão, filtros, treinadores e presença por modalidade.`);
