@@ -107,7 +107,7 @@ export function TrainingClassForm({
         <CardContent className="space-y-3">
           <p className="text-sm font-semibold text-zinc-600">
             Selecione um ou mais treinadores. O primeiro selecionado será usado como
-            treinador principal da turma.
+            treinador principal da turma. Deixe sem seleção enquanto o responsável estiver pendente.
           </p>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {teachers.map((teacher) => (
@@ -131,7 +131,7 @@ export function TrainingClassForm({
 
       <Card>
         <CardHeader>
-          <CardTitle>Assistentes vinculados</CardTitle>
+          <CardTitle>Equipe de apoio vinculada</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {assistants.map((assistant) => (
@@ -154,7 +154,7 @@ export function TrainingClassForm({
 
       <Card>
         <CardHeader>
-          <CardTitle>Horários</CardTitle>
+          <CardTitle>Dias e períodos de treino</CardTitle>
         </CardHeader>
         <CardContent>
           <ScheduleFields schedules={trainingClass?.schedules ?? []} />

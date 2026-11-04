@@ -1,27 +1,11 @@
-﻿import type { AttendanceStatus } from "@prisma/client";
-
-import type { SessionUser } from "@/lib/auth";
+﻿import type { SessionUser } from "@/lib/auth";
 import {
   canManageRetroactiveAttendance,
   canManageAttendance,
 } from "@/lib/permissions";
 import { getPrisma } from "@/lib/prisma";
 
-export const attendanceStatusOptions: {
-  value: AttendanceStatus;
-  label: string;
-}[] = [
-  { value: "present", label: "Presente" },
-  { value: "absent", label: "Falta" },
-  { value: "justified_absence", label: "Falta justificada" },
-  { value: "late", label: "Atraso" },
-  { value: "medical_leave", label: "Dispensa médica" },
-  { value: "partial", label: "Participou parcialmente" },
-];
-
-export function attendanceStatusLabel(value: AttendanceStatus | string | null | undefined) {
-  return attendanceStatusOptions.find((option) => option.value === value)?.label ?? "-";
-}
+export { attendanceStatusLabel, attendanceStatusOptions } from "@/lib/attendance-status";
 
 export function todayInputValue() {
   return new Date().toISOString().slice(0, 10);

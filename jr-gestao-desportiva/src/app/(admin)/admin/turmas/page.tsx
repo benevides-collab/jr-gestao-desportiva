@@ -1,3 +1,4 @@
+import { scheduleLabel } from "@/lib/training";
 ﻿import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -10,7 +11,6 @@ import {
   canViewTrainingStructure,
 } from "@/lib/permissions";
 import { getPrisma } from "@/lib/prisma";
-import { weekdayLabel } from "@/lib/training";
 
 export default async function TurmasPage() {
   const user = await getCurrentUser();
@@ -66,7 +66,7 @@ export default async function TurmasPage() {
                 </p>
                 <p className="mt-1 text-sm text-zinc-600">
                   Treinadores:{" "}
-                  {trainerNames(trainingClass).join(", ") || "-"}
+                  {trainerNames(trainingClass).join(", ") || "Responsável pendente"}
                 </p>
                 <p className="mt-1 text-sm text-zinc-600">
                   Assistentes:{" "}
@@ -79,7 +79,7 @@ export default async function TurmasPage() {
                   {trainingClass.schedules
                     .map(
                       (schedule) =>
-                        `${weekdayLabel(schedule.weekday)} ${schedule.startTime}-${schedule.endTime}`
+                        scheduleLabel(schedule)
                     )
                     .join("; ") || "-"}
                 </p>
@@ -105,12 +105,12 @@ export default async function TurmasPage() {
 }
 
 function trainerNames(trainingClass: {
-  teacher: { fullName: string };
+  teacher: { fullName: string } | null;
   teachers: Array<{ staffMember: { fullName: string } }>;
 }) {
   return Array.from(
     new Set([
-      trainingClass.teacher.fullName,
+      ...(trainingClass.teacher ? [trainingClass.teacher.fullName] : []),
       ...trainingClass.teachers.map((link) => link.staffMember.fullName),
     ])
   );

@@ -13,7 +13,10 @@ export const athleteClassStatusOptions = [
 
 export const staffTypeOptions: { value: StaffMemberType; label: string }[] = [
   { value: "teacher", label: "Treinador" },
+  { value: "professor", label: "Professora" },
+  { value: "psychologist", label: "Psicóloga" },
   { value: "assistant", label: "Assistente" },
+  { value: "monitor", label: "Monitor" },
   { value: "coordinator", label: "Coordenador" },
   { value: "admin", label: "Administrativo" },
   { value: "finance", label: "Financeiro" },
@@ -22,7 +25,10 @@ export const staffTypeOptions: { value: StaffMemberType; label: string }[] = [
 
 export const staffRegistrationTypeOptions: { value: StaffMemberType; label: string }[] = [
   { value: "teacher", label: "Treinador" },
+  { value: "professor", label: "Professora" },
+  { value: "psychologist", label: "Psicóloga" },
   { value: "assistant", label: "Assistente" },
+  { value: "monitor", label: "Monitor" },
 ];
 
 export const weekdayOptions = [
@@ -51,4 +57,17 @@ export function athleteClassStatusLabel(value: string | null | undefined) {
   return (
     athleteClassStatusOptions.find((option) => option.value === value)?.label ?? "-"
   );
+}
+
+export const trainingPeriodOptions = [
+  { value: "morning", label: "Manhã" },
+  { value: "afternoon", label: "Tarde" },
+  { value: "evening", label: "Noite" },
+  { value: "full_day", label: "Integral" },
+];
+
+export function scheduleLabel(schedule: { weekday: number; startTime: string; endTime: string; period?: string | null }) {
+  const period = trainingPeriodOptions.find((option) => option.value === schedule.period)?.label;
+  const time = schedule.startTime && schedule.endTime ? `${schedule.startTime}-${schedule.endTime}` : "";
+  return [weekdayLabel(schedule.weekday), period, time].filter(Boolean).join(" · ");
 }

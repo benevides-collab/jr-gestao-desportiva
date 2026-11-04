@@ -12,6 +12,8 @@ import {
 } from "@/lib/finance";
 import { canManageMonthlyFees } from "@/lib/permissions";
 import { getPrisma } from "@/lib/prisma";
+import { parseBulkPayments } from "@/lib/bulk-payments";
+import { applyBulkMonthlyPayments } from "@/lib/register-bulk-payments";
 
 function text(formData: FormData, key: string) {
   const value = formData.get(key);
@@ -205,6 +207,32 @@ export async function registerPayment(formData: FormData) {
   });
 
   redirect(`/admin/atletas/${athleteId}?aba=financeiro`);
+}
+
+export async function registerBulkMonthlyPayments(formData: FormData) {
+  const user = await requireDatabaseFinanceManager();
+  try {
+    const batchId = requiredText(formData, "batchId");
+    if (!isUuid(batchId)) throw new Error("invalid-bulk-payment");
+    const batch = parseBulkPayments(formData);
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const result = await getPrisma().$transaction(
+          (tx) => applyBulkMonthlyPayments(tx, user.id, batchId, batch),
+          { isolationLevel: "Serializable", maxWait: 10000, timeout: 120000 }
+        );
+        redirect(`/admin/mensalidades?aba=lancamentos&sucesso=${result.created}&jaRegistrados=${result.skipped}`);
+      } catch (error) {
+        if (typeof error === "object" && error !== null && "code" in error && error.code === "P2034" && attempt < 2) continue;
+        throw error;
+      }
+    }
+  } catch (error) {
+    if (error instanceof Error && error.message === "invalid-bulk-payment") {
+      redirect("/admin/mensalidades?aba=lancamentos&erro=valores-invalidos");
+    }
+    throw error;
+  }
 }
 
 export async function markMonthlyFeeExempt(formData: FormData) {

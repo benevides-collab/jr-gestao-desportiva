@@ -11,7 +11,7 @@ import {
   canViewTrainingStructure,
 } from "@/lib/permissions";
 import { getPrisma } from "@/lib/prisma";
-import { athleteClassStatusLabel, weekdayLabel } from "@/lib/training";
+import { athleteClassStatusLabel, scheduleLabel } from "@/lib/training";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -74,6 +74,7 @@ export default async function TurmaDetalhePage({ params }: PageProps) {
             <CardTitle>Equipe</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
+            {trainerMembers(trainingClass).length === 0 ? <p className="text-sm text-zinc-600">Responsável pendente.</p> : null}
             {trainerMembers(trainingClass).map((trainer) => (
               <div key={trainer.id} className="flex items-center gap-3">
                 <PersonAvatar
@@ -113,10 +114,10 @@ export default async function TurmaDetalhePage({ params }: PageProps) {
             {trainingClass.schedules.map((schedule) => (
               <div key={schedule.id} className="rounded-md bg-zinc-50 p-3 text-sm">
                 <p className="font-black text-zinc-950">
-                  {weekdayLabel(schedule.weekday)}
+                  {scheduleLabel(schedule)}
                 </p>
                 <p className="font-semibold text-zinc-600">
-                  {schedule.startTime} às {schedule.endTime}
+                  {schedule.startTime && schedule.endTime ? `${schedule.startTime} às ${schedule.endTime}` : "Horário a definir"}
                 </p>
               </div>
             ))}
@@ -181,13 +182,13 @@ export default async function TurmaDetalhePage({ params }: PageProps) {
 }
 
 function trainerMembers(trainingClass: {
-  teacher: { id: string; fullName: string; photoUrl: string | null };
+  teacher: { id: string; fullName: string; photoUrl: string | null } | null;
   teachers: Array<{
     staffMember: { id: string; fullName: string; photoUrl: string | null };
   }>;
 }) {
   const trainers = new Map<string, { id: string; fullName: string; photoUrl: string | null }>();
-  trainers.set(trainingClass.teacher.id, trainingClass.teacher);
+  if (trainingClass.teacher) trainers.set(trainingClass.teacher.id, trainingClass.teacher);
 
   for (const link of trainingClass.teachers) {
     trainers.set(link.staffMember.id, link.staffMember);

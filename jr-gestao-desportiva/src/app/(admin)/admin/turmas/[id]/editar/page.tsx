@@ -29,11 +29,11 @@ export default async function EditarTurmaPage({ params }: PageProps) {
       getPrisma().modality.findMany({ orderBy: { name: "asc" } }),
       getPrisma().trainingLocation.findMany({ orderBy: { name: "asc" } }),
       getPrisma().staffMember.findMany({
-        where: { type: { in: ["teacher", "coordinator"] } },
+        where: { type: { in: ["teacher", "professor", "coordinator"] } },
         orderBy: { fullName: "asc" },
       }),
       getPrisma().staffMember.findMany({
-        where: { type: { in: ["assistant", "teacher", "coordinator"] } },
+        where: { type: { in: ["assistant", "monitor", "psychologist", "teacher", "professor", "coordinator"] } },
         orderBy: { fullName: "asc" },
       }),
     ]);

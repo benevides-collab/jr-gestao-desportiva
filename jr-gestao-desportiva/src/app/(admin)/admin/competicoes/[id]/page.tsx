@@ -5,6 +5,7 @@ import type { AthleteDocumentStatus } from "@prisma/client";
 import {
   removeAthleteFromCompetition,
   updateCompetitionAthlete,
+  saveCompetitionEventResults,
 } from "@/app/(admin)/admin/competicoes/actions";
 import { AthleteAvatar } from "@/components/app/athlete-avatar";
 import { Badge } from "@/components/ui/badge";
@@ -54,8 +55,10 @@ export default async function CompetitionDetailPage({
       assistants: { include: { staffMember: true } },
       athletes: {
         include: {
+          eventResults: { include: { sportEvent: true } },
           athlete: {
             include: {
+              sportEvents: { include: { sportEvent: true } },
               guardians: { include: { guardian: true } },
               medicalInfo: true,
               documents: { include: { documentType: true } },
@@ -211,11 +214,13 @@ export default async function CompetitionDetailPage({
                   </div>
 
                   {canUpdateParticipation ? (
-                    <CompetitionAthleteForm
-                      competitionId={competition.id}
-                      canRemove={canManage}
-                      link={link}
-                    />
+                    <>
+                      <CompetitionAthleteForm competitionId={competition.id} canRemove={canManage} link={link} />
+                      <CompetitionEventResultsForm competitionId={competition.id} linkId={link.id} events={Array.from(new Map([
+                        ...link.athlete.sportEvents.filter((preference) => preference.sportEvent.isActive && (!competition.modalityId || preference.sportEvent.modalityId === competition.modalityId) && link.athlete.classes.some((membership) => membership.isActive && membership.trainingClass.isActive && membership.trainingClass.modalityId === preference.sportEvent.modalityId)).map((preference) => [preference.sportEvent.id, preference.sportEvent] as const),
+                        ...link.eventResults.map((result) => [result.sportEvent.id, result.sportEvent] as const),
+                      ]).values())} results={link.eventResults} />
+                    </>
                   ) : null}
                 </div>
               </div>
@@ -423,4 +428,24 @@ function Info({ label, value }: { label: string; value: string }) {
       <p className="mt-1 text-sm font-semibold text-zinc-950">{value}</p>
     </div>
   );
+}
+
+function CompetitionEventResultsForm({ competitionId, linkId, events, results }: {
+  competitionId: string;
+  linkId: string;
+  events: Array<{ id: string; name: string }>;
+  results: Array<{ sportEventId: string; result: string | null; placement: string | null; medal: string }>;
+}) {
+  if (!events.length) return <p className="text-sm text-zinc-600">Selecione as provas na aba Competições do atleta para lançar resultados por prova.</p>;
+  return <form action={saveCompetitionEventResults} className="space-y-3 rounded-md border border-zinc-200 bg-white p-3">
+    <input type="hidden" name="competitionId" value={competitionId} /><input type="hidden" name="competitionAthleteId" value={linkId} />
+    <h3 className="text-sm font-black">Resultados por prova</h3>
+    {events.map((event) => { const result = results.find((item) => item.sportEventId === event.id); return <fieldset key={event.id} className="grid gap-3 rounded-md bg-zinc-50 p-3 md:grid-cols-3">
+      <legend className="text-sm font-bold">{event.name}</legend><input type="hidden" name="eventId" value={event.id} />
+      <div className="space-y-2"><Label htmlFor={`event-result-${linkId}-${event.id}`}>Resultado</Label><Input id={`event-result-${linkId}-${event.id}`} name={`eventResult:${event.id}`} defaultValue={result?.result ?? ""} /></div>
+      <div className="space-y-2"><Label htmlFor={`event-placement-${linkId}-${event.id}`}>Colocação</Label><Input id={`event-placement-${linkId}-${event.id}`} name={`eventPlacement:${event.id}`} defaultValue={result?.placement ?? ""} /></div>
+      <div className="space-y-2"><Label htmlFor={`event-medal-${linkId}-${event.id}`}>Medalha</Label><select id={`event-medal-${linkId}-${event.id}`} name={`eventMedal:${event.id}`} defaultValue={result?.medal ?? "none"} className="h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm">{medalOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></div>
+    </fieldset>; })}
+    <div className="flex justify-end"><Button type="submit" size="sm">Salvar resultados por prova</Button></div>
+  </form>;
 }

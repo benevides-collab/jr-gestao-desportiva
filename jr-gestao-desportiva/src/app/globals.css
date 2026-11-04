@@ -42,3 +42,40 @@ select,
 textarea {
   max-width: 100%;
 }
+
+.app-content {
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
+
+.app-content .grid > * {
+  min-width: 0;
+}
+
+.app-content :where(p, h1, h2, h3, dt, dd) {
+  overflow-wrap: anywhere;
+}
+
+* {
+  scrollbar-width: auto;
+  scrollbar-color: #a1a1aa #e4e4e7;
+}
+
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+::-webkit-scrollbar-track {
+  background: #e4e4e7;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid #e4e4e7;
+  border-radius: 999px;
+  background: #a1a1aa;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #71717a;
+}

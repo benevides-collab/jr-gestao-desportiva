@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 
+import { SectionBackButton } from "@/components/app/section-back-button";
 import { MobileNav, Sidebar } from "@/components/app/sidebar";
 import { Topbar } from "@/components/app/topbar";
 import { getCurrentUser } from "@/lib/auth";
@@ -19,13 +21,16 @@ export default async function ProfessorLayout({
   }
 
   return (
-    <div className="min-h-screen bg-zinc-100">
-      <div className="lg:grid lg:grid-cols-[18rem_1fr]">
+    <div className="h-dvh w-full overflow-hidden bg-zinc-100">
+      <div className="h-full min-h-0 w-full lg:grid lg:grid-cols-[18rem_minmax(0,1fr)]">
         <Sidebar user={user} />
-        <div className="min-w-0">
+        <div className="flex h-full min-h-0 min-w-0 flex-col">
           <Topbar user={user} />
           <MobileNav user={user} />
-          <main className="px-4 py-6 sm:px-6 lg:px-8">{children}</main>
+          <main className="app-content min-h-0 min-w-0 w-full flex-1 overflow-auto px-3 py-5 sm:px-6 lg:px-8" tabIndex={0} aria-label="Conteúdo da seção">
+            <Suspense><SectionBackButton /></Suspense>
+            {children}
+          </main>
         </div>
       </div>
     </div>

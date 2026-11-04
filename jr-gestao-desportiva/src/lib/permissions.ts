@@ -134,11 +134,18 @@ export const menuItems: MenuItem[] = [
     description: "Treinadores e assistentes vinculados às turmas.",
   },
   {
+    href: "/admin/provas",
+    label: "Provas",
+    icon: Trophy,
+    allowedProfiles: ["SUPER_ADMIN", "DIRETORIA", "SECRETARIA", "PROFESSOR", "ASSISTENTE", "CONSULTA"],
+    description: "Provas de cada modalidade esportiva.",
+  },
+  {
     href: "/admin/agenda",
-    label: "Agenda",
+    label: "Calendário",
     icon: CalendarDays,
     allowedProfiles: ["SUPER_ADMIN", "DIRETORIA", "SECRETARIA", "PROFESSOR", "ASSISTENTE"],
-    description: "Agenda futura de treinos, turmas e eventos.",
+    description: "Calendário de treinos, turmas e eventos.",
   },
   {
     href: "/admin/presenca",

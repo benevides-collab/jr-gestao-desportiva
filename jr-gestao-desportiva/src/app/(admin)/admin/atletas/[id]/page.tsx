@@ -1,13 +1,16 @@
+import { eligibleSportEvents } from "@/lib/sport-events";
+import { saveAthleteSportEvents } from "@/app/(admin)/admin/provas/actions";
+import { scheduleLabel } from "@/lib/training";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Edit, ShieldAlert } from "lucide-react";
 
 import { inactivateAthlete } from "@/app/(admin)/admin/atletas/actions";
-import { saveAthleteSchool } from "@/app/(admin)/admin/atletas/[id]/escola/actions";
+import { saveAthleteEducationStatus, saveAthleteSchool } from "@/app/(admin)/admin/atletas/[id]/escola/actions";
 import { saveAthleteMedicalInfo } from "@/app/(admin)/admin/atletas/[id]/medico/actions";
 import {
   linkAthleteToClass,
-  unlinkAthleteFromClass,
+  updateAthleteClassEnrollment,
 } from "@/app/(admin)/admin/turmas/actions";
 import {
   removeAthleteGuardian,
@@ -20,6 +23,9 @@ import {
   registerPayment,
   updateAthleteMonthlyFeeAmount,
 } from "@/app/(admin)/admin/mensalidades/actions";
+import { AthleteClassFields } from "@/components/app/athlete-class-fields";
+import { AthleteClassSelector } from "@/components/app/athlete-class-selector";
+import { AthletePaymentCalendar } from "@/components/app/athlete-payment-calendar";
 import { AthleteTabs } from "@/components/app/athlete-tabs";
 import { AthleteAvatar } from "@/components/app/athlete-avatar";
 import { AthleteDocumentsTab } from "@/components/app/athlete-documents-tab";
@@ -31,6 +37,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getCurrentUser } from "@/lib/auth";
+import { educationStatusLabel, educationStatusOptions } from "@/lib/education";
+import { disabilityLabels } from "@/lib/disabilities";
 import type { AttendanceStatus } from "@prisma/client";
 import {
   athleteStatusLabels,
@@ -64,10 +72,8 @@ import {
 } from "@/lib/documents";
 import { getPrisma } from "@/lib/prisma";
 import { attendanceStatusLabel, attendanceStatusOptions } from "@/lib/attendance";
-import { athleteClassStatusLabel, athleteClassStatusOptions, weekdayLabel } from "@/lib/training";
+import { athleteClassStatusLabel, weekdayLabel } from "@/lib/training";
 import {
-  competitionAthleteStatusClass,
-  competitionAthleteStatusLabel,
   medalLabel,
 } from "@/lib/competitions";
 import {
@@ -86,6 +92,7 @@ async function loadAthleteDetails(id: string) {
   return getPrisma().athlete.findUnique({
     where: { id },
     include: {
+      sportEvents: { include: { sportEvent: { include: { modality: true } } } },
       address: true,
       guardians: {
         include: { guardian: true },
@@ -117,7 +124,7 @@ async function loadAthleteDetails(id: string) {
         orderBy: { joinedAt: "desc" },
       },
       competitions: {
-        include: { competition: { include: { modality: true } } },
+        include: { competition: { include: { modality: true } }, eventResults: { include: { sportEvent: { include: { modality: true } } } } },
         orderBy: { createdAt: "desc" },
       },
       monthlyFees: {
@@ -241,10 +248,11 @@ export default async function AtletaDetalhesrage({
   const canManageDocumentos = canManageDocuments(user.role);
   const canViewDocumentos = canViewDocumentSummary(user.role);
   const canViewFullDocumentos = canViewFullDocuments(user.role);
+  const availableEvents = query.aba === "competicoes" && canViewAthleteCompetitions ? await eligibleSportEvents(getPrisma(), athlete.id) : [];
   const availableClasses = canManageClasses
     ? await getPrisma().trainingClass.findMany({
         where: { isActive: true },
-        include: { modality: true, trainingLocation: true },
+        include: { modality: true, trainingLocation: true, schedules: true },
         orderBy: { name: "asc" },
       })
     : [];
@@ -402,6 +410,7 @@ export default async function AtletaDetalhesrage({
           availableClasses={availableClasses}
           canManage={canManageClasses}
           canView={canViewClasses}
+          error={query.erro}
         />
       ) : activeTab === "presenca" ? (
         <AttendanceTab
@@ -425,6 +434,9 @@ export default async function AtletaDetalhesrage({
         <AthleteCompetitionsTab
           athlete={athlete}
           canView={canViewAthleteCompetitions}
+          canManage={canManageClasses}
+          availableEvents={availableEvents}
+          error={query.erro}
         />
       ) : activeTab === "financeiro" ? (
         <AthleteFinanceTab
@@ -472,6 +484,7 @@ function GeneralDatarab({
             <Info label="Idade" value={`${age} anos`} />
             <Info label="Nascimento" value={formatDate(athlete.birthDate)} />
             <Info label="Ano da Matrícula" value={athlete.enrollmentYear?.toString() ?? "-"} />
+            <Info label="Deficiências" value={disabilityLabels(athlete.disabilities)} />
             <Info label="CPF" value={athlete.cpf ?? "-"} />
             <Info label="RG" value={athlete.rg ?? "-"} />
             <Info label="Telefone" value={athlete.phone ?? "-"} />
@@ -519,6 +532,7 @@ function Schoolrab({
           <CardTitle>Resumo escolar</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Info label="Situação escolar e profissional" value={educationStatusLabel(athlete.educationStatus)} />
           <Info label="Escola" value={currentSchool?.school.name ?? "-"} />
           <Info
             label="ripo da escola"
@@ -536,6 +550,26 @@ function Schoolrab({
           <Info label="Fim" value={formatDate(currentSchool?.endedAt)} />
         </CardContent>
       </Card>
+
+      {canManage ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Situação escolar e profissional</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form action={saveAthleteEducationStatus} className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
+              <input type="hidden" name="athleteId" value={athlete.id} />
+              <SelectInput
+                label="Situação escolar e profissional"
+                name="educationStatus"
+                value={athlete.educationStatus}
+                options={educationStatusOptions}
+              />
+              <Button type="submit">Salvar situação</Button>
+            </form>
+          </CardContent>
+        </Card>
+      ) : null}
 
       {canManage ? (
         <Card>
@@ -1093,6 +1127,7 @@ type AvailableClass = {
   name: string;
   modality: { name: string };
   trainingLocation: { name: string };
+  schedules: Array<{ weekday: number }>;
 };
 
 function Classesrab({
@@ -1100,19 +1135,17 @@ function Classesrab({
   availableClasses,
   canManage,
   canView,
+  error,
 }: {
   athlete: AthleteDetails;
   availableClasses: AvailableClass[];
   canManage: boolean;
   canView: boolean;
+  error?: string;
 }) {
-  const activeLinkedClassIds = new Set(
-    athlete.classes
-      .filter((link) => link.status !== "inactive")
-      .map((link) => link.trainingClassId)
-  );
+  const linkedClassIds = new Set(athlete.classes.map((link) => link.trainingClassId));
   const classOptions = availableClasses.filter(
-    (trainingClass) => !activeLinkedClassIds.has(trainingClass.id)
+    (trainingClass) => !linkedClassIds.has(trainingClass.id)
   );
 
   if (!canView) {
@@ -1132,6 +1165,7 @@ function Classesrab({
 
   return (
     <div className="space-y-4">
+      {error === "vinculo-invalido" ? <p role="alert" className="rounded-md border border-jr-red/20 bg-jr-red/10 p-3 text-sm font-semibold text-jr-red">Confira o status e as datas de cada turma. A data de saída não pode ser anterior à entrada.</p> : null}
       <Card>
         <CardHeader>
           <CardTitle>Turmas vinculadas</CardTitle>
@@ -1170,27 +1204,28 @@ function Classesrab({
                     {link.trainingClass.schedules
                       .map(
                         (schedule) =>
-                          `${weekdayLabel(schedule.weekday)} ${schedule.startTime}-${schedule.endTime}`
+                          scheduleLabel(schedule)
                       )
                       .join("; ") || "-"}
                   </p>
                   <p className="mt-1 text-sm text-zinc-600">
-                    Entrada: {formatDate(link.joinedAt)}
+                    Entrada: {formatDate(link.joinedAt)} • Saída: {formatDate(link.leftAt)}
                   </p>
+                  <p className="mt-1 text-sm text-zinc-600">Dias do atleta: {[...new Set(link.weekdays.length ? link.weekdays : link.trainingClass.schedules.map((schedule) => schedule.weekday))].map(weekdayLabel).join(", ") || "Não informado"}</p>
                 </div>
                 <div className="flex flex-col items-start gap-2 sm:items-end">
                   <Badge>{athleteClassStatusLabel(link.status)}</Badge>
-                  {canManage && link.status !== "inactive" ? (
-                    <form action={unlinkAthleteFromClass}>
-                      <input type="hidden" name="athleteId" value={athlete.id} />
-                      <input type="hidden" name="athleteClassId" value={link.id} />
-                      <Button type="submit" variant="ghost">
-                        Inativar vínculo
-                      </Button>
-                    </form>
-                  ) : null}
+
                 </div>
               </div>
+              {canManage ? (
+                <form action={updateAthleteClassEnrollment} className="mt-4 space-y-4 border-t border-zinc-200 pt-4">
+                  <input type="hidden" name="athleteId" value={athlete.id} />
+                  <input type="hidden" name="athleteClassId" value={link.id} />
+                  <AthleteClassFields id={link.id} joinedAt={toDateInputValue(link.joinedAt)} leftAt={toDateInputValue(link.leftAt)} status={link.status} notes={link.notes ?? ""} weekdays={link.weekdays} classWeekdays={link.trainingClass.schedules.map((schedule) => schedule.weekday)} />
+                  <div className="flex justify-end"><Button type="submit">Salvar vínculo desta turma</Button></div>
+                </form>
+              ) : null}
             </div>
           ))}
         </CardContent>
@@ -1202,74 +1237,12 @@ function Classesrab({
             <CardTitle>Vincular novas turmas</CardTitle>
           </CardHeader>
           <CardContent>
-            <form action={linkAthleteToClass} className="grid gap-5 md:grid-cols-2">
+            <form action={linkAthleteToClass} className="space-y-5">
               <input type="hidden" name="athleteId" value={athlete.id} />
-              <div className="space-y-3 md:col-span-2">
-                <Label>Turmas disponíveis</Label>
-                {classOptions.length === 0 ? (
-                  <div className="rounded-md border border-dashed border-zinc-300 bg-zinc-50 p-4 text-sm font-semibold text-zinc-600">
-                    Todas as turmas ativas já estão vinculadas a este atleta.
-                  </div>
-                ) : (
-                  <div className="grid gap-3 md:grid-cols-2">
-                    {classOptions.map((trainingClass) => (
-                      <label
-                        key={trainingClass.id}
-                        className="flex items-start gap-3 rounded-md border border-zinc-200 bg-zinc-50 px-3 py-3 text-sm font-semibold text-zinc-800"
-                      >
-                        <input
-                          type="checkbox"
-                          name="trainingClassId"
-                          value={trainingClass.id}
-                          className="mt-0.5 size-4 rounded border-zinc-300 accent-jr-red"
-                        />
-                        <span>
-                          <span className="block font-black text-zinc-950">
-                            {trainingClass.name}
-                          </span>
-                          <span className="block text-xs text-zinc-600">
-                            {trainingClass.modality.name} •{" "}
-                            {trainingClass.trainingLocation.name}
-                          </span>
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                )}
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="classJoinedAt">Data de entrada</Label>
-                <Input id="classJoinedAt" name="joinedAt" type="date" />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="classStatus">Status</Label>
-                <select
-                  id="classStatus"
-                  name="status"
-                  defaultValue="active"
-                  className="h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm font-semibold text-zinc-950 outline-none focus:border-jr-red focus:ring-2 focus:ring-jr-red/15"
-                >
-                  {athleteClassStatusOptions.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="classNotes">Observações do vínculo</Label>
-                <textarea
-                  id="classNotes"
-                  name="notes"
-                  rows={3}
-                  className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-950 outline-none transition-colors focus:border-jr-red focus:ring-2 focus:ring-jr-red/15"
-                />
-              </div>
-              <div className="flex justify-end md:col-span-2">
-                <Button type="submit" disabled={classOptions.length === 0}>
-                  Vincular turmas
-                </Button>
-              </div>
+              {classOptions.length === 0 ? (
+                <p className="rounded-md border border-dashed border-zinc-300 bg-zinc-50 p-4 text-sm font-semibold text-zinc-600">Todas as turmas ativas já possuem vínculo com este atleta. Edite os vínculos acima para atualizar datas ou status.</p>
+              ) : <AthleteClassSelector classes={classOptions} />}
+              <div className="flex justify-end"><Button type="submit" disabled={classOptions.length === 0}>Vincular turmas selecionadas</Button></div>
             </form>
           </CardContent>
         </Card>
@@ -1514,80 +1487,40 @@ function AttendanceTab({
   );
 }
 
-function AthleteCompetitionsTab({
-  athlete,
-  canView,
-}: {
+function AthleteCompetitionsTab({ athlete, canView, canManage, availableEvents, error }: {
   athlete: AthleteDetails;
   canView: boolean;
+  canManage: boolean;
+  availableEvents: Array<{ id: string; name: string; modality: { name: string } }>;
+  error?: string;
 }) {
-  if (!canView) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Acesso restrito</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm font-semibold text-zinc-600">
-            Seu perfil não possui permissão para visualizar competições deste atleta.
-          </p>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Histórico de competições</CardTitle>
-      </CardHeader>
-      <CardContent className="overflow-x-auto p-0">
-        <table className="w-full min-w-[820px] text-left text-sm">
-          <thead className="bg-zinc-100 text-xs uppercase text-zinc-600">
-            <tr>
-              <th className="px-4 py-3">Competição</th>
-              <th className="px-4 py-3">Data</th>
-              <th className="px-4 py-3">Modalidade</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3">Resultado</th>
-              <th className="px-4 py-3">Medalha</th>
-              <th className="px-4 py-3">Observações</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-zinc-200">
-            {athlete.competitions.map((link) => (
-              <tr key={link.id}>
-                <td className="px-4 py-3 font-bold text-zinc-950">
-                  <Link href={`/admin/competicoes/${link.competitionId}`}>
-                    {link.competition.name}
-                  </Link>
-                </td>
-                <td className="px-4 py-3">
-                  {formatDate(link.competition.startsAt)}
-                </td>
-                <td className="px-4 py-3">
-                  {link.competition.modality?.name ?? "-"}
-                </td>
-                <td className="px-4 py-3">
-                  <Badge className={competitionAthleteStatusClass(link.status)}>
-                    {competitionAthleteStatusLabel(link.status)}
-                  </Badge>
-                </td>
-                <td className="px-4 py-3">{link.result ?? "-"}</td>
-                <td className="px-4 py-3">{medalLabel(link.medal)}</td>
-                <td className="px-4 py-3 text-zinc-600">{link.notes ?? "-"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {athlete.competitions.length === 0 ? (
-          <div className="p-6 text-sm font-semibold text-zinc-600">
-            Nenhuma competição registrada para este atleta.
-          </div>
-        ) : null}
-      </CardContent>
-    </Card>
-  );
+  if (!canView) return <Card><CardHeader><CardTitle>Acesso restrito</CardTitle></CardHeader><CardContent>Seu perfil não possui permissão para visualizar competições deste atleta.</CardContent></Card>;
+  const selected = new Set(athlete.sportEvents.map((link) => link.sportEventId));
+  return <div className="space-y-4">
+    <Card><CardHeader><CardTitle>Provas em que o atleta compete</CardTitle></CardHeader><CardContent>
+      <p className="mb-4 text-sm text-zinc-600">Selecione uma ou mais provas das modalidades em que o atleta treina.</p>
+      {error === "prova-invalida" ? <p role="alert" className="mb-3 text-sm font-semibold text-jr-red">Escolha apenas provas das modalidades em que este atleta treina.</p> : null}
+      {canManage ? <form action={saveAthleteSportEvents} className="space-y-4">
+        <input type="hidden" name="athleteId" value={athlete.id} />
+        <div className="grid gap-3 md:grid-cols-2">{availableEvents.map((event) => <label key={event.id} className="flex min-h-11 items-center gap-3 rounded-md border border-zinc-200 p-3 text-sm"><input type="checkbox" name="sportEventId" value={event.id} defaultChecked={selected.has(event.id)} className="size-4 accent-jr-red" /><span><strong>{event.name}</strong><span className="block text-xs text-zinc-600">{event.modality.name}</span></span></label>)}</div>
+        {!availableEvents.length ? <p className="text-sm text-zinc-600">Nenhuma prova disponível nas modalidades treinadas. Cadastre as provas no menu Provas e confira as turmas do atleta.</p> : null}
+        <div className="flex justify-end"><Button type="submit">Salvar provas do atleta</Button></div>
+      </form> : <p className="text-sm text-zinc-700">{athlete.sportEvents.map((link) => `${link.sportEvent.modality.name} — ${link.sportEvent.name}`).join(", ") || "Nenhuma prova selecionada."}</p>}
+    </CardContent></Card>
+    <Card><CardHeader><CardTitle>Histórico de competições</CardTitle></CardHeader><CardContent className="overflow-x-auto p-0">
+      <table className="w-full min-w-[820px] text-left text-sm"><thead className="bg-zinc-100 text-xs uppercase text-zinc-600"><tr>{["Competição", "Data", "Modalidade", "Prova", "Resultado", "Medalha", "Observações"].map((label) => <th key={label} className="px-4 py-3">{label}</th>)}</tr></thead>
+      <tbody className="divide-y divide-zinc-200">{athlete.competitions.map((link) => (link.eventResults.length ? link.eventResults : [null]).map((result) => <tr key={result?.id ?? link.id}>
+        <td className="px-4 py-3 font-bold"><Link href={`/admin/competicoes/${link.competitionId}`}>{link.competition.name}</Link></td>
+        <td className="px-4 py-3">{formatDate(link.competition.startsAt)}</td>
+        <td className="px-4 py-3">{result?.sportEvent.modality.name ?? link.competition.modality?.name ?? "-"}</td>
+        <td className="px-4 py-3">{result?.sportEvent.name ?? "Não informada"}</td>
+        <td className="px-4 py-3">{result ? result.result ?? "-" : link.result ?? "-"}{(result?.placement ?? (!result ? link.placement : null)) ? ` · Colocação: ${result?.placement ?? link.placement}` : ""}</td>
+        <td className="px-4 py-3">{medalLabel(result ? result.medal : link.medal)}</td>
+        <td className="px-4 py-3">{result ? result.notes ?? "-" : link.notes ?? "-"}</td>
+      </tr>))}</tbody></table>
+      {!athlete.competitions.length ? <p className="p-5 text-sm text-zinc-600">Nenhuma competição registrada para este atleta.</p> : null}
+    </CardContent></Card>
+  </div>;
 }
 
 function AthleteFinanceTab({
@@ -1618,6 +1551,8 @@ function AthleteFinanceTab({
     (link) => link.isFinancialGuardian
   );
   const defaultMonthlyFee = athlete.monthlyFeeAmount;
+  const todayParts = new Intl.DateTimeFormat("en", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const today = ["year", "month", "day"].map((type) => todayParts.find((part) => part.type === type)?.value).join("-");
 
   return (
     <div className="space-y-4">
@@ -1655,6 +1590,26 @@ function AthleteFinanceTab({
           />
         </CardContent>
       </Card>
+
+      <AthletePaymentCalendar
+        today={today}
+        fees={athlete.monthlyFees.map((fee) => ({
+          id: fee.id,
+          referenceMonth: fee.referenceMonth,
+          referenceYear: fee.referenceYear,
+          dueDate: fee.dueDate.toISOString().slice(0, 10),
+          amount: fee.amount.toFixed(2),
+          discountAmount: fee.discountAmount.toFixed(2),
+          status: effectiveMonthlyFeeStatus(fee),
+          payments: fee.payments.map((payment) => ({
+            id: payment.id,
+            date: payment.paidAt.toISOString().slice(0, 10),
+            amount: payment.amount.toFixed(2),
+            method: payment.method,
+            notes: payment.notes,
+          })),
+        }))}
+      />
 
       {canManage ? (
         <Card>
@@ -2161,12 +2116,12 @@ function Info({ label, value }: { label: string; value: string }) {
 }
 
 function trainingClassTrainerNames(trainingClass: {
-  teacher: { fullName: string };
+  teacher: { fullName: string } | null;
   teachers: Array<{ staffMember: { fullName: string } }>;
 }) {
   return Array.from(
     new Set([
-      trainingClass.teacher.fullName,
+      ...(trainingClass.teacher ? [trainingClass.teacher.fullName] : []),
       ...trainingClass.teachers.map((link) => link.staffMember.fullName),
     ])
   );

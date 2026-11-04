@@ -20,7 +20,7 @@ export default async function TreinadoresPage() {
   }
 
   const staff = await getPrisma().staffMember.findMany({
-    include: { taughtClasses: true, classTeacherLinks: { include: { trainingClass: true } }, classAssistantLinks: { include: { trainingClass: true } } },
+    include: { modalities: { include: { modality: true } }, taughtClasses: true, classTeacherLinks: { include: { trainingClass: true } }, classAssistantLinks: { include: { trainingClass: true } } },
     orderBy: { fullName: "asc" },
   });
   const canManage = canManageTrainingStructure(user.role);
@@ -50,6 +50,7 @@ export default async function TreinadoresPage() {
               <tr>
                 <th className="px-4 py-3">Nome</th>
                 <th className="px-4 py-3">Função</th>
+                <th className="px-4 py-3">Modalidades</th>
                 <th className="px-4 py-3">Contato</th>
                 <th className="px-4 py-3">Turmas</th>
                 <th className="px-4 py-3">Status</th>
@@ -66,6 +67,9 @@ export default async function TreinadoresPage() {
                     </div>
                   </td>
                   <td className="px-4 py-3">{staffTypeLabel(member.type)}</td>
+                  <td className="px-4 py-3 text-zinc-600">
+                    {member.modalities.map((link) => link.modality.name).sort((a, b) => a.localeCompare(b, "pt-BR")).join(", ") || "Sem modalidade vinculada"}
+                  </td>
                   <td className="px-4 py-3 text-zinc-600">
                     {member.phone ?? "-"}
                     <p>{member.email ?? ""}</p>

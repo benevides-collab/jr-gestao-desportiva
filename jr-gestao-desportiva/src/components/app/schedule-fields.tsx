@@ -6,11 +6,12 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { weekdayOptions } from "@/lib/training";
+import { trainingPeriodOptions, weekdayOptions } from "@/lib/training";
 
 type Schedule = {
   id: string;
   weekday: string;
+  period: string;
   startTime: string;
   endTime: string;
   notes: string;
@@ -22,6 +23,7 @@ export function ScheduleFields({
   schedules: {
     id: string;
     weekday: number;
+    period?: string | null;
     startTime: string;
     endTime: string;
     notes: string | null;
@@ -31,6 +33,7 @@ export function ScheduleFields({
     schedules.map((schedule) => ({
       id: schedule.id,
       weekday: String(schedule.weekday),
+      period: schedule.period ?? "",
       startTime: schedule.startTime,
       endTime: schedule.endTime,
       notes: schedule.notes ?? "",
@@ -40,7 +43,7 @@ export function ScheduleFields({
   function addSchedule() {
     setFields((current) => [
       ...current,
-      { id: crypto.randomUUID(), weekday: "1", startTime: "", endTime: "", notes: "" },
+      { id: crypto.randomUUID(), weekday: "1", period: "", startTime: "", endTime: "", notes: "" },
     ]);
   }
 
@@ -59,15 +62,15 @@ export function ScheduleFields({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-black uppercase tracking-wide text-zinc-700">
-            Horários de treino
+            Dias e períodos de treino
           </h3>
           <p className="text-xs font-semibold text-zinc-500">
-            Adicione os dias e horários recorrentes da turma.
+            Adicione uma linha para cada dia e período de treino. Os horários exatos são opcionais.
           </p>
         </div>
         <Button type="button" variant="secondary" onClick={addSchedule}>
           <Plus className="mr-2 size-4" />
-          Adicionar horário
+          Adicionar dia de treino
         </Button>
       </div>
 
@@ -81,7 +84,7 @@ export function ScheduleFields({
         {fields.map((field) => (
           <div
             key={field.id}
-            className="grid gap-4 rounded-md border border-zinc-200 bg-white p-4 md:grid-cols-[1fr_140px_140px_1fr_auto]"
+            className="grid gap-4 rounded-md border border-zinc-200 bg-white p-4 md:grid-cols-2 xl:grid-cols-[1fr_1fr_110px_110px_1fr_auto]"
           >
             <div className="space-y-2">
               <Label htmlFor={`weekday-${field.id}`}>Dia da semana</Label>
@@ -99,6 +102,13 @@ export function ScheduleFields({
                     {option.label}
                   </option>
                 ))}
+              </select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor={`period-${field.id}`}>Período</Label>
+              <select id={`period-${field.id}`} name="trainingPeriod" value={field.period} onChange={(event) => updateSchedule(field.id, "period", event.target.value)} className="h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm">
+                <option value="">Selecione</option>
+                {trainingPeriodOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
               </select>
             </div>
             <Field

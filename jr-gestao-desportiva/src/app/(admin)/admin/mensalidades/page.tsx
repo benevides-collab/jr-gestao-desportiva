@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { randomUUID } from "node:crypto";
+import { BulkPaymentEntry } from "@/components/app/bulk-payment-entry";
 import { redirect } from "next/navigation";
 import type { AthleteStatus, MonthlyFeeStatus } from "@prisma/client";
 
@@ -20,11 +22,15 @@ import {
   paidAmount,
   paymentMethodLabel,
 } from "@/lib/finance";
-import { canViewMonthlyFees } from "@/lib/permissions";
+import { canManageMonthlyFees, canViewMonthlyFees } from "@/lib/permissions";
 import { getPrisma } from "@/lib/prisma";
 
 type MonthlyFeesPageProps = {
   searchParams: Promise<{
+    aba?: string;
+    sucesso?: string;
+    jaRegistrados?: string;
+    erro?: string;
     mes?: string;
     ano?: string;
     dataInicial?: string;
@@ -47,6 +53,20 @@ export default async function MonthlyFeesPage({
   }
 
   const query = await searchParams;
+  const canManage = canManageMonthlyFees(user.role);
+  if (query.aba === "lancamentos") {
+    if (!canManage) redirect("/acesso-negado");
+    const allAthletes = await getPrisma().athlete.findMany({ select: { id: true, fullName: true, status: true, monthlyFeeAmount: true }, orderBy: { fullName: "asc" } });
+    const parts = new Intl.DateTimeFormat("en", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+    const today = ["year", "month", "day"].map((type) => parts.find((part) => part.type === type)?.value).join("-");
+    return <div className="space-y-6">
+      <div><h1 className="text-2xl font-black text-zinc-950 sm:text-3xl">Contribuições</h1><p className="mt-2 text-sm text-zinc-600">Registre os pagamentos de vários atletas sem abrir cada cadastro.</p></div>
+      <MonthlyFeeTabs active="lancamentos" canManage={canManage} />
+      {query.erro === "valores-invalidos" ? <p role="alert" className="rounded-md border border-jr-red/20 bg-jr-red/10 p-3 text-sm font-semibold text-jr-red">Confira os atletas selecionados, a competência, os valores positivos, as datas e as formas de pagamento. Nenhum lançamento deste envio foi gravado.</p> : null}
+      {query.sucesso !== undefined && /^\d+$/.test(query.sucesso) ? <p role="status" className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">{query.sucesso} pagamento(s) registrado(s). {query.jaRegistrados && /^\d+$/.test(query.jaRegistrados) && query.jaRegistrados !== "0" ? `${query.jaRegistrados} já constava(m) neste envio e não foi(ram) repetido(s).` : ""}</p> : null}
+      <BulkPaymentEntry key={query.sucesso ?? query.erro ?? "initial"} batchId={randomUUID()} today={today} athletes={allAthletes.map((athlete) => ({ id: athlete.id, name: athlete.fullName, status: athleteStatusLabels[athlete.status], amount: athlete.monthlyFeeAmount?.toFixed(2).replace(".", ",") ?? "" }))} />
+    </div>;
+  }
   const filters = buildFilters(query);
   const athleteWhere = {
     ...(filters.athleteId ? { id: filters.athleteId } : {}),
@@ -132,6 +152,8 @@ export default async function MonthlyFeesPage({
           Controle simples de contribuições, pagamentos, isenções e atrasos.
         </p>
       </div>
+
+      <MonthlyFeeTabs active="overview" canManage={canManage} />
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
         <SummaryCard label="Previsto no mês" value={formatCurrency(summary.expected)} />
@@ -458,4 +480,11 @@ function SummaryCard({ label, value }: { label: string; value: string }) {
       </CardContent>
     </Card>
   );
+}
+
+function MonthlyFeeTabs({ active, canManage }: { active: "overview" | "lancamentos"; canManage: boolean }) {
+  return <nav aria-label="Seções de contribuições" className="flex gap-2 overflow-x-auto border-b border-zinc-200 pb-2">
+    <Link href="/admin/mensalidades" aria-current={active === "overview" ? "page" : undefined} className={`shrink-0 rounded-md px-4 py-2 text-sm font-bold ${active === "overview" ? "bg-jr-red text-white" : "bg-white text-zinc-700"}`}>Visão geral</Link>
+    {canManage ? <Link href="/admin/mensalidades?aba=lancamentos" aria-current={active === "lancamentos" ? "page" : undefined} className={`shrink-0 rounded-md px-4 py-2 text-sm font-bold ${active === "lancamentos" ? "bg-jr-red text-white" : "bg-white text-zinc-700"}`}>Lançar pagamentos</Link> : null}
+  </nav>;
 }

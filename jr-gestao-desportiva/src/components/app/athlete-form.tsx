@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { disabilityOptions } from "@/lib/disabilities";
 import {
   athleteStatusLabels,
   genderLabels,
@@ -165,6 +166,21 @@ export function AthleteForm({ athlete, error }: AthleteFormProps) {
                 </option>
               ))}
             </select>
+          </div>
+
+          <div className="space-y-2 md:col-span-2">
+            <fieldset className="space-y-3">
+              <legend className="text-sm font-semibold text-zinc-950">Deficiências</legend>
+              <p className="text-sm text-zinc-600">Selecione uma ou mais opções.</p>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {disabilityOptions.map((option) => (
+                  <label key={option.value} className="flex min-h-11 items-center gap-3 rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm font-semibold text-zinc-800">
+                    <input type="checkbox" name="disabilities" value={option.value} defaultChecked={athlete?.disabilities.includes(option.value) ?? false} className="size-4 rounded border-zinc-300 accent-jr-red" />
+                    {option.label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
           </div>
 
           <div className="space-y-2 md:col-span-2">

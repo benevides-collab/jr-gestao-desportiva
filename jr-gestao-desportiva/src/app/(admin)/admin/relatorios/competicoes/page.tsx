@@ -97,7 +97,7 @@ export default async function CompetitionReportPage({ searchParams }: PageProps)
     }),
     getPrisma().modality.findMany({ where: { isActive: true }, orderBy: { name: "asc" } }),
     getPrisma().staffMember.findMany({
-      where: { isActive: true, type: { in: ["teacher", "coordinator"] } },
+      where: { isActive: true, type: { in: ["teacher", "professor", "coordinator"] } },
       orderBy: { fullName: "asc" },
     }),
     getPrisma().athlete.findMany({

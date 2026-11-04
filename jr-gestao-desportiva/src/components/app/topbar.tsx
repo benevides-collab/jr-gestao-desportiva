@@ -12,7 +12,7 @@ type TopbarProps = {
 
 export function Topbar({ user }: TopbarProps) {
   return (
-    <header className="sticky top-0 z-20 border-b border-zinc-200 bg-white/95 shadow-sm backdrop-blur">
+    <header className="relative z-20 shrink-0 border-b border-zinc-200 bg-white/95 shadow-sm backdrop-blur">
       <div className="flex min-h-20 items-center justify-between gap-3 px-3 py-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
           <BrandLogo className="w-12 shrink-0 sm:w-14 lg:w-16" />

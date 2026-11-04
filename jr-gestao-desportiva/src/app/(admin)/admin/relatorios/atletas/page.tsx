@@ -109,7 +109,7 @@ export default async function AthleteReportPage({ searchParams }: PageProps) {
       orderBy: { name: "asc" },
     }),
     getPrisma().staffMember.findMany({
-      where: { isActive: true, type: { in: ["teacher", "coordinator"] } },
+      where: { isActive: true, type: { in: ["teacher", "professor", "coordinator"] } },
       orderBy: { fullName: "asc" },
     }),
   ]);
@@ -333,7 +333,7 @@ export default async function AthleteReportPage({ searchParams }: PageProps) {
                     <td className="px-4 py-3">
                       {[
                         ...new Set(
-                          athlete.classes.map((link) => link.trainingClass.teacher.fullName),
+                          athlete.classes.map((link) => link.trainingClass.teacher?.fullName ?? "Responsável pendente"),
                         ),
                       ].join(", ") || "-"}
                     </td>

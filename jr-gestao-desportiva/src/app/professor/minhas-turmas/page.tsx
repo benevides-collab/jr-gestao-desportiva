@@ -1,3 +1,4 @@
+import { scheduleLabel } from "@/lib/training";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -7,7 +8,6 @@ import { getCurrentUser } from "@/lib/auth";
 import { scopedTrainingClassWhere, todayInputValue } from "@/lib/attendance";
 import { canManageAttendance } from "@/lib/permissions";
 import { getPrisma } from "@/lib/prisma";
-import { weekdayLabel } from "@/lib/training";
 
 export default async function MinhasTurmasPage() {
   const user = await getCurrentUser();
@@ -56,7 +56,7 @@ export default async function MinhasTurmasPage() {
                   {trainingClass.schedules
                     .map(
                       (schedule) =>
-                        `${weekdayLabel(schedule.weekday)} ${schedule.startTime}-${schedule.endTime}`
+                        scheduleLabel(schedule)
                     )
                     .join("; ") || "Sem horários cadastrados"}
                 </p>

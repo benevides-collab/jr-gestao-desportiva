@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { registerAuditLog } from "@/lib/audit";
 import { isFutureDate } from "@/lib/athletes";
+import { parseDisabilities } from "@/lib/disabilities";
 import { canManageAthletes } from "@/lib/permissions";
 import { getPrisma } from "@/lib/prisma";
 import { uploadAthletePhoto } from "@/lib/supabase-storage";
@@ -100,6 +101,7 @@ export async function createAthlete(formData: FormData) {
   const athlete = await getPrisma().athlete.create({
     data: {
       fullName: requiredString(formData, "fullName"),
+      disabilities: parseDisabilities(formData.getAll("disabilities")),
       preferredName: optionalString(formData, "preferredName"),
       birthDate,
       cpf: optionalString(formData, "cpf"),
@@ -186,6 +188,7 @@ export async function updateAthlete(formData: FormData) {
       fullName: requiredString(formData, "fullName"),
       preferredName: optionalString(formData, "preferredName"),
       ...(photoUrl !== undefined ? { photoUrl } : {}),
+      disabilities: parseDisabilities(formData.getAll("disabilities")),
       birthDate,
       cpf: optionalString(formData, "cpf"),
       rg: optionalString(formData, "rg"),

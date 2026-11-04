@@ -207,7 +207,7 @@ async function exportAthletes(params: URLSearchParams) {
         legal?.guardian.fullName ?? "",
         legal?.guardian.whatsapp ?? legal?.guardian.phone ?? "",
         school?.school.name ?? "",
-        [...new Set(athlete.classes.map((link) => link.trainingClass.teacher.fullName))].join(", "),
+        [...new Set(athlete.classes.map((link) => link.trainingClass.teacher?.fullName ?? "Responsável pendente"))].join(", "),
         formatDate(athlete.joinedAt),
         pendings.join(", "),
       ];
@@ -355,7 +355,7 @@ async function exportAttendance(
       record.athlete.fullName,
       record.trainingClass.name,
       record.trainingClass.modality.name,
-      record.trainingClass.teacher.fullName,
+      record.trainingClass.teacher?.fullName ?? "Responsável pendente",
       attendanceStatusLabel(record.status),
       record.notes ?? "",
       record.recordedByUser?.name ?? "",

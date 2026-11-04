@@ -1,16 +1,13 @@
+import { scheduleLabel } from "@/lib/training";
 import { notFound, redirect } from "next/navigation";
 
-import { saveAttendanceCall } from "@/app/(admin)/admin/presenca/actions";
-import { AthleteAvatar } from "@/components/app/athlete-avatar";
-import { Badge } from "@/components/ui/badge";
+import { AttendanceCallForm } from "@/components/app/attendance-call-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { calculateAge } from "@/lib/athletes";
 import {
-  attendanceStatusLabel,
-  attendanceStatusOptions,
   canAccessTrainingClass,
   isToday,
   parseAttendanceDate,
@@ -23,11 +20,11 @@ import {
   canViewAttendance,
 } from "@/lib/permissions";
 import { getPrisma } from "@/lib/prisma";
-import { athleteClassStatusLabel, weekdayLabel } from "@/lib/training";
+import { athleteClassStatusLabel } from "@/lib/training";
 
 type PageProps = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ data?: string }>;
+  searchParams: Promise<{ data?: string; erro?: string }>;
 };
 
 export default async function TurmaPresencaPage({
@@ -61,7 +58,7 @@ export default async function TurmaPresencaPage({
       assistants: { include: { staffMember: true } },
       schedules: { orderBy: [{ weekday: "asc" }, { startTime: "asc" }] },
       athletes: {
-        where: { isActive: true },
+        where: { isActive: true, OR: [{ weekdays: { isEmpty: true } }, { weekdays: { has: attendanceDate.getUTCDay() } }, { athlete: { attendance: { some: { trainingClassId: id, attendanceDate } } } }] },
         include: {
           athlete: {
             include: {
@@ -103,7 +100,7 @@ export default async function TurmaPresencaPage({
           {trainingClass.schedules
             .map(
               (schedule) =>
-                `${weekdayLabel(schedule.weekday)} ${schedule.startTime}-${schedule.endTime}`
+                scheduleLabel(schedule)
             )
             .join("; ") || "Sem horários cadastrados"}
         </p>
@@ -126,94 +123,30 @@ export default async function TurmaPresencaPage({
         </CardContent>
       </Card>
 
-      <form action={saveAttendanceCall} className="space-y-4">
-        <input type="hidden" name="trainingClassId" value={trainingClass.id} />
-        <input type="hidden" name="attendanceDate" value={dateInput} />
-
-        {trainingClass.athletes.map((link) => {
+      {query.erro === "fora-dia" ? <p role="alert" className="text-sm font-semibold text-jr-red">Confira os vínculos e os dias de treino dos atletas antes de salvar a chamada.</p> : null}
+      <AttendanceCallForm
+        key={`${trainingClass.id}:${dateInput}`}
+        trainingClassId={trainingClass.id}
+        date={dateInput}
+        canEdit={canEdit}
+        attendees={trainingClass.athletes.map((link) => {
           const athlete = link.athlete;
           const attendance = attendanceByAthlete.get(athlete.id);
           const emergency = athlete.guardians[0]?.guardian;
-
-          return (
-            <Card key={link.id}>
-              <CardContent className="grid gap-4 p-4 lg:grid-cols-[80px_1fr_220px_1fr]">
-                <AthleteAvatar
-                  name={athlete.fullName}
-                  photoUrl={athlete.photoUrl}
-                  className="w-20"
-                />
-                <div>
-                  <h2 className="text-base font-black text-zinc-950">
-                    {athlete.fullName}
-                  </h2>
-                  {athlete.preferredName ? (
-                    <p className="text-sm font-semibold text-zinc-600">
-                      {athlete.preferredName}
-                    </p>
-                  ) : null}
-                  <p className="mt-1 text-sm text-zinc-600">
-                    {calculateAge(athlete.birthDate)} anos •{" "}
-                    {athleteClassStatusLabel(link.status)}
-                  </p>
-                  <p className="mt-1 text-sm text-zinc-600">
-                    Restrição: {athlete.medicalInfo?.physicalRestrictions ?? "-"}
-                  </p>
-                  <p className="mt-1 text-sm text-zinc-600">
-                    Emergência: {emergency?.fullName ?? "-"} {emergency?.phone ?? ""}
-                  </p>
-                </div>
-                <div className="space-y-2">
-                  <input type="hidden" name="athleteId" value={athlete.id} />
-                  <Label htmlFor={`status-${athlete.id}`}>Status</Label>
-                  {canEdit ? (
-                    <select
-                      id={`status-${athlete.id}`}
-                      name={`status-${athlete.id}`}
-                      defaultValue={attendance?.status ?? "present"}
-                      className="h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm font-semibold text-zinc-950 outline-none focus:border-jr-red focus:ring-2 focus:ring-jr-red/15"
-                    >
-                      {attendanceStatusOptions.map((option) => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <Badge>{attendanceStatusLabel(attendance?.status)}</Badge>
-                  )}
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor={`notes-${athlete.id}`}>Observação</Label>
-                  {canEdit ? (
-                    <textarea
-                      id={`notes-${athlete.id}`}
-                      name={`notes-${athlete.id}`}
-                      defaultValue={attendance?.notes ?? ""}
-                      rows={3}
-                      className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-950 outline-none transition-colors focus:border-jr-red focus:ring-2 focus:ring-jr-red/15"
-                    />
-                  ) : (
-                    <p className="text-sm text-zinc-600">{attendance?.notes ?? "-"}</p>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          );
+          return {
+            id: athlete.id,
+            name: athlete.fullName,
+            photoUrl: athlete.photoUrl,
+            preferredName: athlete.preferredName,
+            age: calculateAge(athlete.birthDate),
+            classStatus: athleteClassStatusLabel(link.status),
+            restrictions: athlete.medicalInfo?.physicalRestrictions ?? null,
+            emergency: [emergency?.fullName, emergency?.phone].filter(Boolean).join(" "),
+            status: attendance?.status ?? null,
+            notes: attendance?.notes ?? "",
+          };
         })}
-
-        {canEdit ? (
-          <div className="flex justify-end">
-            <Button type="submit">Salvar chamada</Button>
-          </div>
-        ) : (
-          <Card>
-            <CardContent className="p-4 text-sm font-semibold text-zinc-600">
-              Edição indisponível para esta data ou perfil.
-            </CardContent>
-          </Card>
-        )}
-      </form>
+      />
     </div>
   );
 }

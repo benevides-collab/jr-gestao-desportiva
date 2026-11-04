@@ -79,9 +79,6 @@ export default async function CompetitionCallPage({
             {competition.name}. Pendências aparecem como alerta, mas não bloqueiam a convocação.
           </p>
         </div>
-        <Button asChild variant="secondary">
-          <Link href={`/admin/competicoes/${competition.id}`}>Voltar</Link>
-        </Button>
       </div>
 
       <Card>

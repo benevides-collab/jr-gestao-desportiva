@@ -14,7 +14,7 @@ export default async function NewCompetitionPage() {
   const [modalities, staffMembers] = await Promise.all([
     getPrisma().modality.findMany({ where: { isActive: true }, orderBy: { name: "asc" } }),
     getPrisma().staffMember.findMany({
-      where: { isActive: true, type: { in: ["teacher", "assistant"] } },
+      where: { isActive: true, type: { in: ["teacher", "professor", "assistant", "monitor", "psychologist"] } },
       orderBy: { fullName: "asc" },
     }),
   ]);

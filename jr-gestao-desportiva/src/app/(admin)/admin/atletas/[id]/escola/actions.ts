@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 
 import { getCurrentUser } from "@/lib/auth";
+import { educationStatusOptions } from "@/lib/education";
 import { canManageAthletes } from "@/lib/permissions";
 import { getPrisma } from "@/lib/prisma";
 
@@ -59,6 +60,23 @@ async function requireSchoolManager() {
   if (!user || !canManageAthletes(user.role)) {
     redirect("/acesso-negado");
   }
+}
+
+export async function saveAthleteEducationStatus(formData: FormData) {
+  await requireSchoolManager();
+  const athleteId = requiredString(formData, "athleteId");
+  const selected = educationStatusOptions.find(
+    (option) => option.value === requiredString(formData, "educationStatus")
+  );
+
+  if (!selected) throw new Error("Situação escolar inválida.");
+
+  await getPrisma().athlete.update({
+    where: { id: athleteId },
+    data: { educationStatus: selected.value },
+  });
+
+  redirect(`/admin/atletas/${athleteId}?aba=escola`);
 }
 
 export async function saveAthleteSchool(formData: FormData) {

@@ -13,7 +13,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { staffRegistrationTypeOptions } from "@/lib/training";
 
-type StaffWithClasses = StaffMember;
+type StaffWithClasses = StaffMember & {
+  modalities?: Array<{ modality: { id: string; name: string } }>;
+};
 
 export function StaffForm({
   staff,
@@ -69,6 +71,19 @@ export function StaffForm({
             <option value="active">Ativo</option>
             <option value="inactive">Inativo</option>
           </Select>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Modalidades vinculadas</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-wrap gap-2">
+          {staff?.modalities?.length ? staff.modalities.map(({ modality }) => (
+            <span key={modality.id} className="rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm font-semibold text-zinc-800">
+              {modality.name}
+            </span>
+          )) : <p className="text-sm text-zinc-600">Sem modalidade vinculada.</p>}
         </CardContent>
       </Card>
 

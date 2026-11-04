@@ -15,11 +15,11 @@ export default async function NovaTurmaPage() {
     getPrisma().modality.findMany({ where: { isActive: true }, orderBy: { name: "asc" } }),
     getPrisma().trainingLocation.findMany({ where: { isActive: true }, orderBy: { name: "asc" } }),
     getPrisma().staffMember.findMany({
-      where: { isActive: true, type: { in: ["teacher", "coordinator"] } },
+      where: { isActive: true, type: { in: ["teacher", "professor", "coordinator"] } },
       orderBy: { fullName: "asc" },
     }),
     getPrisma().staffMember.findMany({
-      where: { isActive: true, type: { in: ["assistant", "teacher", "coordinator"] } },
+      where: { isActive: true, type: { in: ["assistant", "monitor", "psychologist", "teacher", "professor", "coordinator"] } },
       orderBy: { fullName: "asc" },
     }),
   ]);

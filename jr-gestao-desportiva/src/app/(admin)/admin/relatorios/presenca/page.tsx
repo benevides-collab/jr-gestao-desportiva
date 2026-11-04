@@ -88,7 +88,7 @@ export default async function AttendanceReportPage({ searchParams }: PageProps) 
       orderBy: { name: "asc" },
     }),
     getPrisma().staffMember.findMany({
-      where: { isActive: true, type: { in: ["teacher", "coordinator"] } },
+      where: { isActive: true, type: { in: ["teacher", "professor", "coordinator"] } },
       orderBy: { fullName: "asc" },
     }),
   ]);
@@ -220,7 +220,7 @@ export default async function AttendanceReportPage({ searchParams }: PageProps) 
                   <td className="px-4 py-3 font-bold text-zinc-950">{record.athlete.fullName}</td>
                   <td className="px-4 py-3">{record.trainingClass.name}</td>
                   <td className="px-4 py-3">{record.trainingClass.modality.name}</td>
-                  <td className="px-4 py-3">{record.trainingClass.teacher.fullName}</td>
+                  <td className="px-4 py-3">{record.trainingClass.teacher?.fullName ?? "Responsável pendente"}</td>
                   <td className="px-4 py-3">{attendanceStatusLabel(record.status)}</td>
                   <td className="px-4 py-3">{record.notes ?? "-"}</td>
                   <td className="px-4 py-3">{record.recordedByUser?.name ?? "-"}</td>

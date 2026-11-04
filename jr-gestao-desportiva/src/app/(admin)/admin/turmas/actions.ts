@@ -3,6 +3,8 @@
 import { redirect } from "next/navigation";
 
 import { getCurrentUser } from "@/lib/auth";
+import { parseClassSchedules, validateEnrollmentWeekdays } from "@/lib/training-schedules";
+import { parseAthleteClassEnrollment } from "@/lib/athlete-class-enrollment";
 import { canManageTrainingStructure } from "@/lib/permissions";
 import { getPrisma } from "@/lib/prisma";
 
@@ -16,11 +18,6 @@ function numberValue(formData: FormData, key: string) {
   return value ? Number(value) : null;
 }
 
-function dateValue(formData: FormData, key: string) {
-  const value = text(formData, key);
-  return value ? new Date(`${value}T00:00:00.000Z`) : null;
-}
-
 async function requireManager() {
   const user = await getCurrentUser();
   if (!user || !canManageTrainingStructure(user.role)) {
@@ -29,20 +26,7 @@ async function requireManager() {
 }
 
 function scheduleData(formData: FormData) {
-  const weekdays = formData.getAll("weekday");
-  const startTimes = formData.getAll("startTime");
-  const endTimes = formData.getAll("endTime");
-  const notes = formData.getAll("scheduleNotes");
-
-  return weekdays
-    .map((weekday, index) => ({
-      weekday: Number(weekday),
-      startTime: String(startTimes[index] ?? "").trim(),
-      endTime: String(endTimes[index] ?? "").trim(),
-      notes: String(notes[index] ?? "").trim() || null,
-    }))
-    .filter((schedule) => schedule.startTime && schedule.endTime)
-    .filter((schedule) => schedule.endTime > schedule.startTime);
+  return parseClassSchedules(formData);
 }
 
 function assistantIds(formData: FormData) {
@@ -61,11 +45,7 @@ export async function createTrainingClass(formData: FormData) {
   const schedules = scheduleData(formData);
   const teachers = teacherIds(formData);
   const assistants = assistantIds(formData);
-  const primaryTeacherId = teachers[0];
-
-  if (!primaryTeacherId) {
-    redirect("/admin/turmas/nova");
-  }
+  const primaryTeacherId = teachers[0] ?? null;
 
   const trainingClass = await getPrisma().trainingClass.create({
     data: {
@@ -99,11 +79,7 @@ export async function updateTrainingClass(formData: FormData) {
   const schedules = scheduleData(formData);
   const teachers = teacherIds(formData);
   const assistants = assistantIds(formData);
-  const primaryTeacherId = teachers[0];
-
-  if (!primaryTeacherId) {
-    redirect(`/admin/turmas/${id}/editar`);
-  }
+  const primaryTeacherId = teachers[0] ?? null;
 
   await getPrisma().trainingClass.update({
     where: { id },
@@ -133,45 +109,51 @@ export async function updateTrainingClass(formData: FormData) {
   redirect(`/admin/turmas/${id}`);
 }
 
+function enrollmentData(formData: FormData, athleteId: string, trainingClassId?: string) {
+  try {
+    return parseAthleteClassEnrollment(formData, trainingClassId);
+  } catch (error) {
+    if (error instanceof Error && error.message === "invalid-enrollment") {
+      redirect(`/admin/atletas/${athleteId}?aba=turmas&erro=vinculo-invalido`);
+    }
+    throw error;
+  }
+}
+
 export async function linkAthleteToClass(formData: FormData) {
   await requireManager();
   const athleteId = text(formData, "athleteId");
-  const trainingClassIds = formData
-    .getAll("trainingClassId")
-    .map((value) => String(value).trim())
-    .filter(Boolean);
-
+  const trainingClassIds = [...new Set(formData.getAll("trainingClassId").map(String).map((id) => id.trim()).filter(Boolean))];
   if (!athleteId || trainingClassIds.length === 0) {
     redirect(athleteId ? `/admin/atletas/${athleteId}?aba=turmas` : "/admin/atletas");
   }
+  const data = trainingClassIds.map((trainingClassId) => ({
+    athleteId,
+    trainingClassId,
+    ...enrollmentData(formData, athleteId, trainingClassId),
+  }));
+  const validClasses = await getPrisma().trainingClass.findMany({ where: { id: { in: trainingClassIds }, isActive: true }, select: { id: true, schedules: { select: { weekday: true } } } });
+  if (validClasses.length !== trainingClassIds.length) {
+    redirect(`/admin/atletas/${athleteId}?aba=turmas&erro=vinculo-invalido`);
+  }
+  for (const row of data) {
+    const schedules = validClasses.find((item) => item.id === row.trainingClassId)?.schedules ?? [];
+    if (!validateEnrollmentWeekdays(row.weekdays, schedules)) redirect(`/admin/atletas/${athleteId}?aba=turmas&erro=vinculo-invalido`);
+  }
+  await getPrisma().athleteClass.createMany({ data, skipDuplicates: true });
+  redirect(`/admin/atletas/${athleteId}?aba=turmas`);
+}
 
-  const joinedAt = dateValue(formData, "joinedAt");
-  const status = text(formData, "status") ?? "active";
-  const isActive = status !== "inactive";
-  const notes = text(formData, "notes");
-
-  await getPrisma().$transaction(
-    trainingClassIds.map((trainingClassId) =>
-      getPrisma().athleteClass.upsert({
-        where: { athleteId_trainingClassId: { athleteId, trainingClassId } },
-        create: {
-          athleteId,
-          trainingClassId,
-          joinedAt,
-          status,
-          isActive,
-          notes,
-        },
-        update: {
-          joinedAt,
-          status,
-          isActive,
-          notes,
-        },
-      })
-    )
-  );
-
+export async function updateAthleteClassEnrollment(formData: FormData) {
+  await requireManager();
+  const athleteId = text(formData, "athleteId");
+  const athleteClassId = text(formData, "athleteClassId");
+  if (!athleteId || !athleteClassId) redirect("/admin/atletas");
+  const data = enrollmentData(formData, athleteId);
+  const link = await getPrisma().athleteClass.findFirst({ where: { id: athleteClassId, athleteId }, include: { trainingClass: { include: { schedules: true } } } });
+  if (!link || !validateEnrollmentWeekdays(data.weekdays, link.trainingClass.schedules)) redirect(`/admin/atletas/${athleteId}?aba=turmas&erro=vinculo-invalido`);
+  const result = await getPrisma().athleteClass.updateMany({ where: { id: athleteClassId, athleteId }, data });
+  if (result.count !== 1) redirect(`/admin/atletas/${athleteId}?aba=turmas&erro=vinculo-invalido`);
   redirect(`/admin/atletas/${athleteId}?aba=turmas`);
 }
 
@@ -183,9 +165,9 @@ export async function unlinkAthleteFromClass(formData: FormData) {
     redirect("/admin/atletas");
   }
 
-  await getPrisma().athleteClass.update({
-    where: { id: athleteClassId },
-    data: { status: "inactive", isActive: false },
+  await getPrisma().athleteClass.updateMany({
+    where: { id: athleteClassId, athleteId },
+    data: { status: "inactive", isActive: false, leftAt: new Date() },
   });
 
   redirect(`/admin/atletas/${athleteId}?aba=turmas`);

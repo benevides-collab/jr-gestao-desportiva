@@ -56,6 +56,12 @@ export const reportLinks: Array<{
     ],
   },
   {
+    href: "/admin/relatorios/resultados",
+    title: "Resultados por atleta e prova",
+    description: "Resultados, colocações e medalhas por atleta, prova e competição.",
+    profiles: ["SUPER_ADMIN", "DIRETORIA", "SECRETARIA", "PROFESSOR", "ASSISTENTE", "CONSULTA"],
+  },
+  {
     href: "/admin/relatorios/pendencias",
     title: "Pendências críticas",
     description: "Riscos operacionais consolidados por atleta.",

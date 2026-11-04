@@ -20,10 +20,10 @@ export default async function NovoTreinadorPage({ searchParams }: PageProps) {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-black text-zinc-950 sm:text-3xl">
-          Novo treinador ou assistente
+          Novo profissional
         </h1>
         <p className="mt-2 text-sm text-zinc-600">
-          Cadastre treinadores e assistentes da equipe técnica.
+          Cadastre treinadores, professoras, psicólogas, assistentes e monitores da equipe técnica.
         </p>
       </div>
       <StaffForm classes={[]} error={query.erro} />

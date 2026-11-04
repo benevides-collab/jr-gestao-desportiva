@@ -7,6 +7,8 @@ import type {
   CompetitionStatus,
 } from "@prisma/client";
 
+import { eligibleSportEvents } from "@/lib/sport-events";
+import { findStaffMemberForUser } from "@/lib/attendance";
 import { getCurrentUser } from "@/lib/auth";
 import {
   competitionAthleteStatusOptions,
@@ -151,8 +153,9 @@ export async function callAthletesToCompetition(formData: FormData) {
     .map((value) => String(value))
     .filter(Boolean);
 
+  const competitionForEvents = await getPrisma().competition.findUniqueOrThrow({ where: { id: competitionId } });
   for (const athleteId of athleteIds) {
-    await getPrisma().competitionAthlete.upsert({
+    const calledLink = await getPrisma().competitionAthlete.upsert({
       where: { competitionId_athleteId: { competitionId, athleteId } },
       create: {
         competitionId,
@@ -169,6 +172,10 @@ export async function callAthletesToCompetition(formData: FormData) {
         guardianOk: checkbox(formData, `guardianOk-${athleteId}`),
       },
     });
+    const eligible = await eligibleSportEvents(getPrisma(), athleteId);
+    const preferences = await getPrisma().athleteSportEvent.findMany({ where: { athleteId } });
+    const ids = preferences.filter((preference) => eligible.some((event) => event.id === preference.sportEventId && (!competitionForEvents.modalityId || event.modalityId === competitionForEvents.modalityId))).map((preference) => preference.sportEventId);
+    if (ids.length) await getPrisma().competitionEventResult.createMany({ data: ids.map((sportEventId) => ({ competitionAthleteId: calledLink.id, sportEventId })), skipDuplicates: true });
   }
 
   redirect(`/admin/competicoes/${competitionId}`);
@@ -211,5 +218,31 @@ export async function updateCompetitionAthlete(formData: FormData) {
     },
   });
 
+  redirect(`/admin/competicoes/${competitionId}`);
+}
+
+export async function saveCompetitionEventResults(form: FormData) {
+  const user = await getCurrentUser();
+  if (!user || !canUpdateCompetitionParticipation(user.role)) redirect("/acesso-negado");
+  const competitionId = requiredText(form, "competitionId");
+  const competitionAthleteId = requiredText(form, "competitionAthleteId");
+  const competition = await getPrisma().competition.findUniqueOrThrow({ where: { id: competitionId }, include: { assistants: true } });
+  if (!canManageCompetitions(user.role)) {
+    const staff = await findStaffMemberForUser(user);
+    if (!staff || (competition.responsibleTeacherId !== staff.id && !competition.assistants.some((link) => link.staffMemberId === staff.id))) redirect("/acesso-negado");
+  }
+  await getPrisma().$transaction(async (tx) => {
+    const link = await tx.competitionAthlete.findFirstOrThrow({ where: { id: competitionAthleteId, competitionId }, include: { eventResults: true } });
+    const eligible = await eligibleSportEvents(tx, link.athleteId);
+    const allowed = new Set([...eligible.filter((event) => !competition.modalityId || event.modalityId === competition.modalityId).map((event) => event.id), ...link.eventResults.map((result) => result.sportEventId)]);
+    const ids = [...new Set(form.getAll("eventId").map(String))];
+    for (const sportEventId of ids) {
+      if (!allowed.has(sportEventId)) throw new Error("Prova não permitida para este atleta e competição.");
+      const medal = medalOptions.find((option) => option.value === form.get(`eventMedal:${sportEventId}`))?.value;
+      if (!medal) throw new Error("Medalha inválida.");
+      const data = { result: text(form, `eventResult:${sportEventId}`), placement: text(form, `eventPlacement:${sportEventId}`), medal };
+      await tx.competitionEventResult.upsert({ where: { competitionAthleteId_sportEventId: { competitionAthleteId, sportEventId } }, create: { competitionAthleteId, sportEventId, ...data }, update: data });
+    }
+  });
   redirect(`/admin/competicoes/${competitionId}`);
 }

@@ -16,8 +16,8 @@ export function Sidebar({ user }: SidebarProps) {
   const navigation = menuForProfile(user.role);
 
   return (
-    <aside className="hidden min-h-screen w-72 border-r border-zinc-800 bg-jr-black text-white lg:flex lg:flex-col">
-      <div className="border-b border-zinc-800 px-6 py-5">
+    <aside className="hidden h-full min-h-0 w-72 border-r border-zinc-800 bg-jr-black text-white lg:flex lg:flex-col">
+      <div className="shrink-0 border-b border-zinc-800 px-6 py-5">
         <BrandLogo className="w-28" priority />
         <p className="mt-4 text-xs font-black uppercase tracking-wide text-white">
           Associação Paradesportiva JR-SP
@@ -27,7 +27,7 @@ export function Sidebar({ user }: SidebarProps) {
         </p>
       </div>
 
-      <nav className="flex-1 space-y-1 px-4 py-5">
+      <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-1 px-4 py-5" aria-label="Menu principal">
         {navigation.map((item) => (
           <Link
             key={item.href}
@@ -40,7 +40,7 @@ export function Sidebar({ user }: SidebarProps) {
         ))}
       </nav>
 
-      <div className="border-t border-zinc-800 p-4">
+      <div className="shrink-0 border-t border-zinc-800 p-4">
         <div className="rounded-md border border-zinc-800 bg-zinc-950 p-3">
           <div className="flex items-center gap-2 text-sm font-bold text-white">
             <ShieldCheck className="size-4 text-jr-red" aria-hidden="true" />
@@ -61,7 +61,7 @@ export function MobileNav({ user }: SidebarProps) {
 
   return (
     <>
-      <div className="sticky top-20 z-20 border-b border-zinc-200 bg-white px-3 py-2 lg:hidden">
+      <div className="relative z-20 shrink-0 border-b border-zinc-200 bg-white px-3 py-2 lg:hidden">
         <button
           type="button"
           onClick={() => setOpen(true)}

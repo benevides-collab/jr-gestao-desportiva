@@ -24,6 +24,7 @@ export default async function EditarTreinadorPage({
   const [staff, classes] = await Promise.all([
     getPrisma().staffMember.findUnique({
       where: { id },
+      include: { modalities: { include: { modality: true } } },
     }),
     getPrisma().trainingClass.findMany({ where: { OR: [{ teacherId: id }, { teachers: { some: { staffMemberId: id } } }, { assistants: { some: { staffMemberId: id } } }] }, orderBy: { name: "asc" } }),
   ]);
@@ -36,7 +37,7 @@ export default async function EditarTreinadorPage({
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-black text-zinc-950 sm:text-3xl">
-          Editar treinador ou assistente
+          Editar profissional
         </h1>
         <p className="mt-2 text-sm text-zinc-600">{staff.fullName}</p>
       </div>

@@ -49,7 +49,9 @@ export async function saveAttendanceCall(formData: FormData) {
     redirect("/acesso-negado");
   }
 
-  const athleteIds = formData.getAll("athleteId").map((value) => String(value));
+  const athleteIds = [...new Set(formData.getAll("athleteId").map((value) => String(value)))];
+  const eligible = await getPrisma().athleteClass.count({ where: { athleteId: { in: athleteIds }, trainingClassId, isActive: true, OR: [{ weekdays: { isEmpty: true } }, { weekdays: { has: attendanceDate.getUTCDay() } }, { athlete: { attendance: { some: { trainingClassId, attendanceDate } } } }] } });
+  if (eligible !== athleteIds.length) redirect(`/admin/turmas/${trainingClassId}/presenca?data=${attendanceDate.toISOString().slice(0, 10)}&erro=fora-dia`);
   await getPrisma().$transaction(
     athleteIds.map((athleteId) => {
       const status = statusValue(formData.get(`status-${athleteId}`));

@@ -29,8 +29,8 @@ export function CompetitionForm({
   const selectedAssistants = new Set(
     competition?.assistants?.map((assistant) => assistant.staffMemberId) ?? []
   );
-  const teachers = staffMembers.filter((staff) => staff.type === "teacher");
-  const assistants = staffMembers.filter((staff) => staff.type === "assistant");
+  const teachers = staffMembers.filter((staff) => (staff.type === "teacher" || staff.type === "professor"));
+  const assistants = staffMembers.filter((staff) => staff.type === "assistant" || staff.type === "monitor" || staff.type === "psychologist");
 
   return (
     <Card>
@@ -83,7 +83,7 @@ export function CompetitionForm({
               }))}
             />
             <div className="space-y-2 md:col-span-2">
-              <Label>Assistentes envolvidos</Label>
+              <Label>Equipe de apoio envolvida</Label>
               <div className="grid gap-2 rounded-md border border-zinc-200 bg-zinc-50 p-3 sm:grid-cols-2">
                 {assistants.map((assistant) => (
                   <label
@@ -102,7 +102,7 @@ export function CompetitionForm({
                 ))}
                 {assistants.length === 0 ? (
                   <span className="text-sm font-semibold text-zinc-500">
-                    Nenhum assistente ativo cadastrado.
+                    Nenhum profissional de apoio ativo cadastrado.
                   </span>
                 ) : null}
               </div>

@@ -62,7 +62,10 @@ enum AttendanceStatus {
 
 enum StaffMemberType {
   teacher
+  professor
+  psychologist
   assistant
+  monitor
   coordinator
   admin
   finance
@@ -181,6 +184,21 @@ model Role {
   @@map("roles")
 }
 
+enum AthleteEducationStatus {
+  not_informed
+  studying
+  not_studying
+  graduated
+  working
+}
+
+enum AthleteDisability {
+  di
+  tea
+  sd
+  physical
+}
+
 model Athlete {
   id               String               @id @default(uuid()) @db.Uuid
   fullName         String
@@ -195,6 +213,9 @@ model Athlete {
   status           AthleteStatus        @default(trial)
   joinedAt         DateTime?
   enrollmentYear   Int?
+  educationStatus  AthleteEducationStatus @default(not_informed)
+  disabilities     AthleteDisability[] @default([])
+  sportEvents      AthleteSportEvent[]
   monthlyFeeAmount Decimal?             @db.Decimal(10, 2)
   notes            String?
   addressId        String?              @db.Uuid
@@ -393,6 +414,7 @@ model AthleteSurgery {
 }
 
 model Modality {
+  sportEvents  SportEvent[]
   id           String          @id @default(uuid()) @db.Uuid
   name         String          @unique
   description  String?
@@ -470,7 +492,7 @@ model TrainingClass {
   name               String
   modalityId         String                   @db.Uuid
   trainingLocationId String                   @db.Uuid
-  teacherId          String                   @db.Uuid
+  teacherId          String?                  @db.Uuid
   assistantId        String?                  @db.Uuid
   capacity           Int?
   notes              String?
@@ -479,7 +501,7 @@ model TrainingClass {
   updatedAt          DateTime                 @updatedAt
   modality           Modality                 @relation(fields: [modalityId], references: [id])
   trainingLocation   TrainingLocation         @relation(fields: [trainingLocationId], references: [id])
-  teacher            StaffMember              @relation("ClassTeacher", fields: [teacherId], references: [id])
+  teacher            StaffMember?             @relation("ClassTeacher", fields: [teacherId], references: [id], onDelete: Restrict)
   assistant          StaffMember?             @relation("ClassAssistant", fields: [assistantId], references: [id])
   teachers           TrainingClassTeacher[]
   assistants         TrainingClassAssistant[]
@@ -521,6 +543,7 @@ model TrainingClassAssistant {
 }
 
 model ClassSchedule {
+  period          String?
   id              String        @id @default(uuid()) @db.Uuid
   trainingClassId String        @db.Uuid
   weekday         Int
@@ -536,6 +559,7 @@ model ClassSchedule {
 }
 
 model AthleteClass {
+  weekdays        Int[]         @default([])
   id              String        @id @default(uuid()) @db.Uuid
   athleteId       String        @db.Uuid
   trainingClassId String        @db.Uuid
@@ -681,6 +705,7 @@ model CompetitionAssistant {
 }
 
 model CompetitionAthlete {
+  eventResults       CompetitionEventResult[]
   id                 String                   @id @default(uuid()) @db.Uuid
   competitionId      String                   @db.Uuid
   athleteId          String                   @db.Uuid
@@ -773,4 +798,48 @@ model SystemSetting {
   updatedAt DateTime @updatedAt
 
   @@map("system_settings")
+}
+
+model SportEvent {
+  id          String @id @default(uuid()) @db.Uuid
+  name        String
+  modalityId  String @db.Uuid
+  isActive    Boolean @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  modality    Modality @relation(fields: [modalityId], references: [id])
+  athletes    AthleteSportEvent[]
+  results     CompetitionEventResult[]
+  @@unique([modalityId, name])
+  @@index([modalityId])
+  @@map("sport_events")
+}
+
+model AthleteSportEvent {
+  id           String @id @default(uuid()) @db.Uuid
+  athleteId    String @db.Uuid
+  sportEventId String @db.Uuid
+  createdAt    DateTime @default(now())
+  athlete      Athlete @relation(fields: [athleteId], references: [id], onDelete: Cascade)
+  sportEvent   SportEvent @relation(fields: [sportEventId], references: [id])
+  @@unique([athleteId, sportEventId])
+  @@index([sportEventId])
+  @@map("athlete_sport_events")
+}
+
+model CompetitionEventResult {
+  id                   String @id @default(uuid()) @db.Uuid
+  competitionAthleteId String @db.Uuid
+  sportEventId         String @db.Uuid
+  result               String?
+  placement            String?
+  medal                CompetitionMedal @default(none)
+  notes                String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+  competitionAthlete   CompetitionAthlete @relation(fields: [competitionAthleteId], references: [id], onDelete: Cascade)
+  sportEvent           SportEvent @relation(fields: [sportEventId], references: [id])
+  @@unique([competitionAthleteId, sportEventId])
+  @@index([sportEventId])
+  @@map("competition_event_results")
 }
