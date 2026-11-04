@@ -4,6 +4,7 @@ import type { MonthlyFeeStatus } from "@prisma/client";
 import { attendanceStatusLabel, scopedTrainingClassWhere } from "@/lib/attendance";
 import { calculateAge, formatDate, isMinor } from "@/lib/athletes";
 import { getCurrentUser } from "@/lib/auth";
+import { scopedCompetitionWhere } from "@/lib/competition-scope";
 import {
   competitionAthleteStatusLabel,
   medalLabel,
@@ -83,7 +84,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
       return new Response("Acesso negado.", { status: 403 });
     }
 
-    const rows = await exportCompetitions(params);
+    const rows = await exportCompetitions(params, user);
     return csvResponse("relatorio-competicoes", rows);
   }
 
@@ -327,7 +328,7 @@ async function exportAttendance(
           }
         : {}),
       trainingClass: {
-        ...classScope,
+        AND: [classScope],
         ...(trainingClassId ? { id: trainingClassId } : {}),
         ...(modalityId ? { modalityId } : {}),
         ...(teacherId
@@ -449,7 +450,8 @@ async function exportMonthlyFees(params: URLSearchParams) {
   ];
 }
 
-async function exportCompetitions(params: URLSearchParams) {
+async function exportCompetitions(params: URLSearchParams, user: NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>) {
+  const competitionScope = await scopedCompetitionWhere(user);
   const athleteId = params.get("atleta") || "";
   const startsFrom = params.get("inicio") || "";
   const startsTo = params.get("fim") || "";
@@ -466,6 +468,7 @@ async function exportCompetitions(params: URLSearchParams) {
       ...(callStatus ? { status: callStatus as never } : {}),
       ...(medal ? { medal: medal as never } : {}),
       competition: {
+        AND: [competitionScope],
         ...(competitionId ? { id: competitionId } : {}),
         ...(modalityId ? { modalityId } : {}),
         ...(teacherId ? { responsibleTeacherId: teacherId } : {}),

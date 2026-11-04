@@ -30,9 +30,7 @@ export default async function HistoricoPresencaProfessorPage({
 
   const attendances = await getPrisma().attendance.findMany({
     where: {
-      ...(query.turma
-        ? { trainingClassId: query.turma }
-        : { trainingClassId: { in: classIds } }),
+      trainingClassId: { in: query.turma ? classIds.filter((id) => id === query.turma) : classIds },
     },
     include: {
       athlete: true,

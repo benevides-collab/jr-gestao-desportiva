@@ -1,20 +1,38 @@
 import { NextRequest, NextResponse } from "next/server";
+import { sessionCookieName, verifySessionToken } from "@/lib/session";
+import { invalidRecordParent, normalizePageFilters } from "@/lib/page-filters";
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const hasSession = Boolean(request.cookies.get("jr_session")?.value);
+  const token = request.cookies.get(sessionCookieName)?.value;
+  const user = await verifySessionToken(token);
   const isProtectedRoute =
     pathname.startsWith("/admin") || pathname.startsWith("/professor");
 
-  if (isProtectedRoute && !hasSession) {
-    return NextResponse.redirect(new URL("/login", request.url));
+  if (isProtectedRoute && !user) {
+    const response = NextResponse.redirect(new URL("/login", request.url));
+    if (token) response.cookies.delete(sessionCookieName);
+    return response;
   }
 
-  if (pathname === "/login" && hasSession) {
+  if (pathname === "/login" && user) {
     return NextResponse.redirect(new URL("/admin/dashboard", request.url));
   }
 
-  return NextResponse.next();
+  if (request.method === "GET" && (pathname.startsWith("/admin/") || pathname.startsWith("/professor/"))) {
+    const parent = invalidRecordParent(pathname);
+    if (parent) return NextResponse.redirect(new URL(parent, request.url));
+    const clean = normalizePageFilters(pathname, request.nextUrl.searchParams);
+    if (clean.toString() !== request.nextUrl.searchParams.toString()) {
+      const url = request.nextUrl.clone();
+      url.search = clean.toString();
+      return NextResponse.redirect(url);
+    }
+  }
+
+  const response = NextResponse.next();
+  if (token && !user) response.cookies.delete(sessionCookieName);
+  return response;
 }
 
 export const config = {

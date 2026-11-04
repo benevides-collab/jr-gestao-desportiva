@@ -29,6 +29,14 @@ export function isToday(date: Date) {
 }
 
 export async function findStaffMemberForUser(user: SessionUser) {
+  const account = await getPrisma().user.findFirst({
+    where: { email: user.email, isActive: true },
+    select: { staffMemberId: true, staffMember: true },
+  });
+  if (account?.staffMemberId) {
+    return account.staffMember?.isActive ? account.staffMember : null;
+  }
+
   return getPrisma().staffMember.findFirst({
     where: {
       email: user.email,
@@ -59,6 +67,7 @@ export async function canAccessTrainingClass(
       id: trainingClassId,
       OR: [
         { teacherId: staff.id },
+        { assistantId: staff.id },
         { teachers: { some: { staffMemberId: staff.id } } },
         { assistants: { some: { staffMemberId: staff.id } } },
       ],
@@ -76,12 +85,13 @@ export async function scopedTrainingClassWhere(user: SessionUser) {
 
   const staff = await findStaffMemberForUser(user);
   if (!staff) {
-    return { id: "__none__" };
+    return { id: { in: [] as string[] } };
   }
 
   return {
     OR: [
       { teacherId: staff.id },
+      { assistantId: staff.id },
       { teachers: { some: { staffMemberId: staff.id } } },
       { assistants: { some: { staffMemberId: staff.id } } },
     ],

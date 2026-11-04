@@ -12,7 +12,11 @@ import {
 } from "@/lib/permissions";
 import { getPrisma } from "@/lib/prisma";
 
-export default async function TurmasPage() {
+export default async function TurmasPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ modalidade?: string }>;
+}) {
   const user = await getCurrentUser();
   if (!user || !canViewTrainingStructure(user.role)) {
     redirect("/acesso-negado");
@@ -31,6 +35,14 @@ export default async function TurmasPage() {
     orderBy: { name: "asc" },
   });
   const canManage = canManageTrainingStructure(user.role);
+  const query = await searchParams;
+  const modalities = Array.from(
+    new Map(classes.map((trainingClass) => [trainingClass.modalityId, trainingClass.modality])).values()
+  ).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+  const selectedModality = modalities.find((modality) => modality.id === query.modalidade);
+  const visibleClasses = selectedModality
+    ? classes.filter((trainingClass) => trainingClass.modalityId === selectedModality.id)
+    : classes;
 
   return (
     <div className="space-y-6">
@@ -50,8 +62,25 @@ export default async function TurmasPage() {
         ) : null}
       </div>
 
+      <nav aria-label="Turmas por modalidade" className="flex min-w-0 max-w-full gap-2 overflow-x-auto border-b border-zinc-200 pb-3" tabIndex={0}>
+        {[{ id: "", name: "Todas" }, ...modalities].map((modality) => {
+          const active = modality.id === (selectedModality?.id ?? "");
+          const count = modality.id ? classes.filter((item) => item.modalityId === modality.id).length : classes.length;
+          return (
+            <Link
+              key={modality.id}
+              href={modality.id ? `/admin/turmas?modalidade=${modality.id}` : "/admin/turmas"}
+              aria-current={active ? "page" : undefined}
+              className={`shrink-0 whitespace-nowrap rounded-md px-3 py-2 text-sm font-bold ${active ? "bg-jr-red text-white" : "bg-white text-zinc-700 hover:bg-zinc-100"}`}
+            >
+              {modality.name} ({count})
+            </Link>
+          );
+        })}
+      </nav>
+
       <div className="grid gap-4">
-        {classes.map((trainingClass) => (
+        {visibleClasses.map((trainingClass) => (
           <Card key={trainingClass.id}>
             <CardContent className="grid gap-4 p-5 lg:grid-cols-[1fr_auto]">
               <div>
@@ -99,6 +128,7 @@ export default async function TurmasPage() {
             </CardContent>
           </Card>
         ))}
+        {visibleClasses.length === 0 ? <p className="text-sm text-zinc-600">Nenhuma turma cadastrada.</p> : null}
       </div>
     </div>
   );

@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { calculateAge, formatDate } from "@/lib/athletes";
 import { getCurrentUser } from "@/lib/auth";
+import { findStaffMemberForUser } from "@/lib/attendance";
 import {
   competitionAthleteStatusClass,
   competitionAthleteStatusLabel,
@@ -75,11 +76,13 @@ export default async function CompetitionDetailPage({
     notFound();
   }
 
-  const isLinkedStaff =
-    competition.responsibleTeacher?.email === user.email ||
-    competition.assistants.some(
-      (assistant) => assistant.staffMember.email === user.email
-    );
+  const staff = user.role === "PROFESSOR" || user.role === "ASSISTENTE"
+    ? await findStaffMemberForUser(user)
+    : null;
+  const isLinkedStaff = Boolean(staff && (
+    competition.responsibleTeacherId === staff.id ||
+    competition.assistants.some((assistant) => assistant.staffMemberId === staff.id)
+  ));
 
   if (
     (user.role === "PROFESSOR" || user.role === "ASSISTENTE") &&

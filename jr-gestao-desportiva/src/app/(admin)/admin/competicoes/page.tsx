@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatDate } from "@/lib/athletes";
 import { getCurrentUser } from "@/lib/auth";
+import { scopedCompetitionWhere } from "@/lib/competition-scope";
 import {
   competitionStatusClass,
   competitionStatusLabel,
@@ -19,15 +20,7 @@ export default async function CompetitionsPage() {
     redirect("/acesso-negado");
   }
 
-  const scopedWhere =
-    user.role === "PROFESSOR" || user.role === "ASSISTENTE"
-      ? {
-          OR: [
-            { responsibleTeacher: { email: user.email } },
-            { assistants: { some: { staffMember: { email: user.email } } } },
-          ],
-        }
-      : {};
+  const scopedWhere = await scopedCompetitionWhere(user);
   const competitions = await getPrisma().competition.findMany({
     where: scopedWhere,
     include: {

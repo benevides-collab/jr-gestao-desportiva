@@ -14,7 +14,7 @@ import {
 } from "@/components/app/report-components";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDate } from "@/lib/athletes";
-import { findStaffMemberForUser } from "@/lib/attendance";
+import { scopedCompetitionWhere } from "@/lib/competition-scope";
 import { getCurrentUser } from "@/lib/auth";
 import {
   competitionAthleteStatusLabel,
@@ -47,26 +47,14 @@ export default async function CompetitionReportPage({ searchParams }: PageProps)
   const competitionStatus = query.statusCompeticao ?? "";
   const callStatus = query.statusConvocacao ?? "";
   const medal = query.medalha ?? "";
-  const staff = user.role === "PROFESSOR" || user.role === "ASSISTENTE"
-    ? await findStaffMemberForUser(user)
-    : null;
-
-  const competitionScope =
-    user.role === "PROFESSOR" || user.role === "ASSISTENTE"
-      ? {
-          OR: [
-            { responsibleTeacherId: staff?.id ?? "__none__" },
-            { assistants: { some: { staffMemberId: staff?.id ?? "__none__" } } },
-          ],
-        }
-      : {};
+  const competitionScope = await scopedCompetitionWhere(user);
 
   const where = {
     ...(athleteId ? { athleteId } : {}),
     ...(callStatus ? { status: callStatus as CompetitionAthleteStatus } : {}),
     ...(medal ? { medal: medal as CompetitionMedal } : {}),
     competition: {
-      ...competitionScope,
+      AND: [competitionScope],
       ...(competitionId ? { id: competitionId } : {}),
       ...(modalityId ? { modalityId } : {}),
       ...(teacherId ? { responsibleTeacherId: teacherId } : {}),

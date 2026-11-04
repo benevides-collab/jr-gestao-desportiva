@@ -1,32 +1,18 @@
 import "server-only";
 
 import bcrypt from "bcryptjs";
-import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 
 import { getPrisma } from "@/lib/prisma";
 import { profileFromRoleSlug, type Profile } from "@/lib/roles";
+import { createSessionToken, sessionCookieName, verifySessionToken, type SessionUser } from "@/lib/session";
 
-const cookieName = "jr_session";
-const secret = new TextEncoder().encode(
-  process.env.AUTH_SECRET ?? "jr-dev-secret-change-me"
-);
-
-export type SessionUser = {
-  id: string;
-  name: string;
-  email: string;
-  role: Profile;
-};
+export type { SessionUser } from "@/lib/session";
 
 export async function createSession(user: SessionUser) {
-  const token = await new SignJWT(user)
-    .setProtectedHeader({ alg: "HS256" })
-    .setIssuedAt()
-    .setExpirationTime("8h")
-    .sign(secret);
+  const token = await createSessionToken(user);
 
-  (await cookies()).set(cookieName, token, {
+  (await cookies()).set(sessionCookieName, token, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -36,22 +22,11 @@ export async function createSession(user: SessionUser) {
 }
 
 export async function clearSession() {
-  (await cookies()).delete(cookieName);
+  (await cookies()).delete(sessionCookieName);
 }
 
 export async function getCurrentUser(): Promise<SessionUser | null> {
-  const token = (await cookies()).get(cookieName)?.value;
-
-  if (!token) {
-    return null;
-  }
-
-  try {
-    const { payload } = await jwtVerify(token, secret);
-    return payload as SessionUser;
-  } catch {
-    return null;
-  }
+  return verifySessionToken((await cookies()).get(sessionCookieName)?.value);
 }
 
 export async function validateCredentials(email: string, password: string) {

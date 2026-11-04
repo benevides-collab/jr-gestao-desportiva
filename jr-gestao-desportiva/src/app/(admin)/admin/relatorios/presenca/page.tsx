@@ -53,7 +53,7 @@ export default async function AttendanceReportPage({ searchParams }: PageProps) 
     ...(athleteId ? { athleteId } : {}),
     ...(status ? { status: status as AttendanceStatus } : {}),
     trainingClass: {
-      ...classScope,
+      AND: [classScope],
       ...(trainingClassId ? { id: trainingClassId } : {}),
       ...(modalityId ? { modalityId } : {}),
       ...(teacherId

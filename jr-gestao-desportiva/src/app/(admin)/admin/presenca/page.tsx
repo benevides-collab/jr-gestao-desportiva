@@ -44,7 +44,7 @@ export default async function AdminPresencaPage({ searchParams }: PageProps) {
 
   const attendances = await getPrisma().attendance.findMany({
     where: {
-      trainingClassId: query.turma || classIds.length === 0 ? query.turma : { in: classIds },
+      trainingClassId: { in: query.turma ? classIds.filter((id) => id === query.turma) : classIds },
       ...(attendanceDate ? { attendanceDate } : {}),
       ...(query.status ? { status: query.status as never } : {}),
       ...(query.atleta
