@@ -242,6 +242,9 @@ export function AthleteDocumentsTab({
       <Card>
         <CardHeader>
           <CardTitle>Checklist documental de {filters.referenceYear}</CardTitle>
+          <p className="mt-2 hidden text-sm text-zinc-600 md:block">
+            Use a barra de rolagem horizontal abaixo da tabela para acessar todas as ações.
+          </p>
         </CardHeader>
         <CardContent className="p-0">
           <div className="space-y-3 p-4 md:hidden">
@@ -298,9 +301,14 @@ export function AthleteDocumentsTab({
             })}
           </div>
 
-          <div className="hidden overflow-x-auto md:block">
+          <div
+            role="region"
+            aria-label="Checklist documental com rolagem horizontal e vertical"
+            tabIndex={0}
+            className="hidden max-h-[65dvh] w-full min-w-0 max-w-full overflow-x-scroll overflow-y-auto overscroll-x-contain focus-visible:outline-2 focus-visible:outline-jr-red md:block"
+          >
             <table className="w-full min-w-[1040px] text-left text-sm">
-            <thead className="bg-zinc-100 text-xs uppercase text-zinc-600">
+            <thead className="sticky top-0 z-10 bg-zinc-100 text-xs uppercase text-zinc-600">
               <tr>
                 <th className="px-4 py-3">Documento</th>
                 <th className="px-4 py-3">Obrigatório</th>
@@ -350,7 +358,7 @@ export function AthleteDocumentsTab({
                         "-"
                       )}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="min-w-80 px-4 py-3">
                       {canManage ? (
                         <DocumentActions
                           athleteId={athlete.id}
@@ -414,9 +422,14 @@ export function AthleteDocumentsTab({
             })}
           </div>
 
-          <div className="hidden overflow-x-auto md:block">
+          <div
+            role="region"
+            aria-label="Histórico de documentos com rolagem horizontal e vertical"
+            tabIndex={0}
+            className="hidden max-h-[65dvh] w-full min-w-0 max-w-full overflow-x-scroll overflow-y-auto overscroll-x-contain focus-visible:outline-2 focus-visible:outline-jr-red md:block"
+          >
             <table className="w-full min-w-[1040px] text-left text-sm">
-            <thead className="bg-zinc-100 text-xs uppercase text-zinc-600">
+            <thead className="sticky top-0 z-10 bg-zinc-100 text-xs uppercase text-zinc-600">
               <tr>
                 <th className="px-4 py-3">Ano</th>
                 <th className="px-4 py-3">Documento</th>
