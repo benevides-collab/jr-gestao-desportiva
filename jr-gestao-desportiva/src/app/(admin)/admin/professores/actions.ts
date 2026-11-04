@@ -46,9 +46,6 @@ function redirectWithPhotoError(path: string, error: unknown): never {
   redirect(`${path}?erro=storage`);
 }
 
-function modalityLinks(formData: FormData) {
-  return formData.getAll("modalityId").map((value) => String(value));
-}
 
 export async function createStaffMember(formData: FormData) {
   await requireManager();
@@ -63,9 +60,6 @@ export async function createStaffMember(formData: FormData) {
       type: typeValue(formData),
       notes: text(formData, "notes"),
       isActive: formData.get("status") !== "inactive",
-      modalities: {
-        create: modalityLinks(formData).map((modalityId) => ({ modalityId })),
-      },
     },
   });
 
@@ -117,10 +111,6 @@ export async function updateStaffMember(formData: FormData) {
       type: typeValue(formData),
       notes: text(formData, "notes"),
       isActive: formData.get("status") !== "inactive",
-      modalities: {
-        deleteMany: {},
-        create: modalityLinks(formData).map((modalityId) => ({ modalityId })),
-      },
     },
   });
 

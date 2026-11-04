@@ -20,7 +20,7 @@ export default async function TreinadoresPage() {
   }
 
   const staff = await getPrisma().staffMember.findMany({
-    include: { modalities: { include: { modality: true } } },
+    include: { taughtClasses: true, classTeacherLinks: { include: { trainingClass: true } }, classAssistantLinks: { include: { trainingClass: true } } },
     orderBy: { fullName: "asc" },
   });
   const canManage = canManageTrainingStructure(user.role);
@@ -30,7 +30,7 @@ export default async function TreinadoresPage() {
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-black text-zinc-950 sm:text-3xl">
-            Treinadores e assistentes
+            Equipe Técnica
           </h1>
           <p className="mt-2 text-sm text-zinc-600">
             Equipe técnica vinculada às turmas.
@@ -51,7 +51,7 @@ export default async function TreinadoresPage() {
                 <th className="px-4 py-3">Nome</th>
                 <th className="px-4 py-3">Função</th>
                 <th className="px-4 py-3">Contato</th>
-                <th className="px-4 py-3">Modalidades</th>
+                <th className="px-4 py-3">Turmas</th>
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3 text-right">Ações</th>
               </tr>
@@ -71,7 +71,7 @@ export default async function TreinadoresPage() {
                     <p>{member.email ?? ""}</p>
                   </td>
                   <td className="px-4 py-3 text-zinc-600">
-                    {member.modalities.map((link) => link.modality.name).join(", ") || "-"}
+                    {Array.from(new Map([...member.taughtClasses, ...member.classTeacherLinks.map((link) => link.trainingClass), ...member.classAssistantLinks.map((link) => link.trainingClass)].map((trainingClass) => [trainingClass.id, trainingClass.name])).values()).join(", ") || "Sem turma vinculada"}
                   </td>
                   <td className="px-4 py-3">
                     <Badge>{member.isActive ? "Ativo" : "Inativo"}</Badge>

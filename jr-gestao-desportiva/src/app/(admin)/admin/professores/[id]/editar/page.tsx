@@ -21,12 +21,11 @@ export default async function EditarTreinadorPage({
 
   const { id } = await params;
   const query = await searchParams;
-  const [staff, modalities] = await Promise.all([
+  const [staff, classes] = await Promise.all([
     getPrisma().staffMember.findUnique({
       where: { id },
-      include: { modalities: { include: { modality: true } } },
     }),
-    getPrisma().modality.findMany({ orderBy: { name: "asc" } }),
+    getPrisma().trainingClass.findMany({ where: { OR: [{ teacherId: id }, { teachers: { some: { staffMemberId: id } } }, { assistants: { some: { staffMemberId: id } } }] }, orderBy: { name: "asc" } }),
   ]);
 
   if (!staff) {
@@ -41,7 +40,7 @@ export default async function EditarTreinadorPage({
         </h1>
         <p className="mt-2 text-sm text-zinc-600">{staff.fullName}</p>
       </div>
-      <StaffForm staff={staff} modalities={modalities} error={query.erro} />
+      <StaffForm staff={staff} classes={classes} error={query.erro} />
     </div>
   );
 }

@@ -126,10 +126,10 @@ export default async function MonthlyFeesPage({
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-black text-zinc-950 sm:text-3xl">
-          Mensalidades
+          Contribuições
         </h1>
         <p className="mt-2 text-sm text-zinc-600">
-          Controle simples de mensalidades, pagamentos, isenções e atrasos.
+          Controle simples de contribuições, pagamentos, isenções e atrasos.
         </p>
       </div>
 
@@ -329,7 +329,7 @@ export default async function MonthlyFeesPage({
           </div>
           {fees.length === 0 ? (
             <div className="p-6 text-sm font-semibold text-zinc-600">
-              Nenhuma mensalidade encontrada.
+              Nenhuma contribuição encontrada.
             </div>
           ) : null}
         </CardContent>

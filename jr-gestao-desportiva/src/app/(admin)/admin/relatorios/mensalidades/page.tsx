@@ -115,7 +115,7 @@ export default async function MonthlyFeesReportPage({ searchParams }: PageProps)
   return (
     <div className="space-y-6">
       <ReportPageHeader
-        title="Relatório de mensalidades"
+        title="Relatório de contribuições"
         description="Acompanhamento financeiro simples por competência, status e responsável."
         exportHref={exportHref}
       />

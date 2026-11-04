@@ -104,11 +104,11 @@ export const dashboardCardDefinitions: DashboardCardDefinition[] = [
   card("calledAthletesWithPendingIssues", "competitions", "Atletas convocados com pendência", "Convocações com documentação, médico ou responsável pendente.", secretaryProfiles, secretaryProfiles),
   card("competitionsWithoutTeacher", "competitions", "Competições sem professor responsável", "Competições sem responsável técnico.", secretaryProfiles, secretaryProfiles),
   card("recentResults", "competitions", "Resultados recentes", "Participações e resultados recentes.", trainingProfiles.concat(["CONSULTA"]), trainingProfiles),
-  card("openMonthlyFees", "finance", "Mensalidades em aberto", "Mensalidades com status em aberto.", financeProfiles, financeProfiles, true),
-  card("overdueMonthlyFees", "finance", "Mensalidades atrasadas", "Mensalidades vencidas em aberto ou parcial.", financeProfiles, financeProfiles, true),
+  card("openMonthlyFees", "finance", "Contribuições em aberto", "Contribuições com status em aberto.", financeProfiles, financeProfiles, true),
+  card("overdueMonthlyFees", "finance", "Contribuições atrasadas", "Contribuições vencidas em aberto ou parcial.", financeProfiles, financeProfiles, true),
   card("receivedThisMonth", "finance", "Total recebido no mês", "Pagamentos registrados no mês.", financeProfiles, financeProfiles, true),
   card("expectedThisMonth", "finance", "Total previsto no mês", "Valor líquido previsto para o mês.", financeProfiles, financeProfiles, true),
-  card("exemptAthletes", "finance", "Atletas isentos", "Mensalidades marcadas como isentas.", financeProfiles, financeProfiles, true),
+  card("exemptAthletes", "finance", "Atletas isentos", "Contribuições marcadas como isentas.", financeProfiles, financeProfiles, true),
 ];
 
 export function dashboardCardsForProfile(profile: Profile) {

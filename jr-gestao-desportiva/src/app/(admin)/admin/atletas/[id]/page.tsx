@@ -471,7 +471,7 @@ function GeneralDatarab({
             <Info label="Nome social / apelido" value={athlete.preferredName ?? "-"} />
             <Info label="Idade" value={`${age} anos`} />
             <Info label="Nascimento" value={formatDate(athlete.birthDate)} />
-            <Info label="Entrada na JR" value={formatDate(athlete.joinedAt)} />
+            <Info label="Ano da Matrícula" value={athlete.enrollmentYear?.toString() ?? "-"} />
             <Info label="CPF" value={athlete.cpf ?? "-"} />
             <Info label="RG" value={athlete.rg ?? "-"} />
             <Info label="Telefone" value={athlete.phone ?? "-"} />
@@ -1641,7 +1641,7 @@ function AthleteFinanceTab({
             value={defaultMonthlyFee ? formatCurrency(defaultMonthlyFee) : "-"}
           />
           <Info
-            label="Mensalidades"
+            label="Contribuições"
             value={String(athlete.monthlyFees.length)}
           />
           <Info
@@ -1665,7 +1665,7 @@ function AthleteFinanceTab({
             <form action={updateAthleteMonthlyFeeAmount} className="grid gap-4 md:grid-cols-[1fr_auto] md:items-end">
               <input type="hidden" name="athleteId" value={athlete.id} />
               <TextInput
-                label="Valor da mensalidade do atleta"
+                label="Valor da contribuição do atleta"
                 name="monthlyFeeAmount"
                 value={
                   athlete.monthlyFeeAmount
@@ -1682,7 +1682,7 @@ function AthleteFinanceTab({
       {canManage ? (
         <Card>
           <CardHeader>
-            <CardTitle>Lançar mensalidade</CardTitle>
+            <CardTitle>Lançar contribuição</CardTitle>
           </CardHeader>
           <CardContent>
             <form action={createMonthlyFee} className="grid gap-4 md:grid-cols-3">
@@ -1719,7 +1719,7 @@ function AthleteFinanceTab({
               />
               <TextareaInput label="Observações" name="notes" />
               <div className="flex justify-end md:col-span-3">
-                <Button type="submit">Salvar mensalidade</Button>
+                <Button type="submit">Salvar contribuição</Button>
               </div>
             </form>
           </CardContent>
@@ -1801,7 +1801,7 @@ function AthleteFinanceTab({
                         <input type="hidden" name="monthlyFeeId" value={fee.id} />
                         <input type="hidden" name="athleteId" value={athlete.id} />
                         <Button type="submit" variant="ghost" size="sm">
-                          Cancelar mensalidade
+                          Cancelar contribuição
                         </Button>
                       </form>
                     </div>
@@ -1813,7 +1813,7 @@ function AthleteFinanceTab({
 
           {athlete.monthlyFees.length === 0 ? (
             <p className="text-sm font-semibold text-zinc-600">
-              Nenhuma mensalidade lançada para este atleta.
+              Nenhuma contribuição lançada para este atleta.
             </p>
           ) : null}
         </CardContent>

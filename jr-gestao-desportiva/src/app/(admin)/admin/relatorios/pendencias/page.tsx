@@ -204,7 +204,7 @@ export default async function CriticalPendingReportPage({ searchParams }: PagePr
       ) {
         rowsForAthlete.push({
           ...base,
-          type: "Mensalidade atrasada",
+          type: "Contribuição atrasada",
           severity: "warning",
           related: "Financeiro",
           action: "Verificar pagamento com responsável financeiro.",

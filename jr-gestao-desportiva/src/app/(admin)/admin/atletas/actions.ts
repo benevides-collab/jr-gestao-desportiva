@@ -20,14 +20,18 @@ function requiredString(formData: FormData, key: string) {
   return String(formData.get(key) ?? "").trim();
 }
 
-function optionalDate(formData: FormData, key: string) {
-  const value = optionalString(formData, key);
-
-  return value ? new Date(`${value}T00:00:00.000Z`) : null;
-}
-
 function requiredDate(formData: FormData, key: string) {
   return new Date(`${requiredString(formData, key)}T00:00:00.000Z`);
+}
+
+function enrollmentYearValue(formData: FormData, errorPath: string) {
+  const raw = optionalString(formData, "enrollmentYear");
+  if (!raw) return null;
+  const year = Number(raw);
+  if (!/^\d{4}$/.test(raw) || !Number.isInteger(year) || year < 1900 || year > new Date().getFullYear()) {
+    redirect(`${errorPath}?erro=ano-matricula-invalido`);
+  }
+  return year;
 }
 
 function getAddressData(formData: FormData) {
@@ -85,15 +89,12 @@ async function requireAthleteManager() {
 export async function createAthlete(formData: FormData) {
   const user = await requireAthleteManager();
   const birthDate = requiredDate(formData, "birthDate");
-  const joinedAt = optionalDate(formData, "joinedAt");
+  const enrollmentYear = enrollmentYearValue(formData, "/admin/atletas/novo");
 
   if (isFutureDate(birthDate)) {
     redirect("/admin/atletas/novo?erro=data-futura");
   }
 
-  if (joinedAt && isFutureDate(joinedAt)) {
-    redirect("/admin/atletas/novo?erro=entrada-futura");
-  }
 
   const addressData = getAddressData(formData);
   const athlete = await getPrisma().athlete.create({
@@ -107,7 +108,7 @@ export async function createAthlete(formData: FormData) {
       email: optionalString(formData, "email"),
       gender: requiredString(formData, "gender") as Gender,
       status: requiredString(formData, "status") as AthleteStatus,
-      joinedAt,
+      enrollmentYear,
       notes: optionalString(formData, "notes"),
       address: addressData ? { create: addressData } : undefined,
     },
@@ -147,15 +148,12 @@ export async function updateAthlete(formData: FormData) {
   const user = await requireAthleteManager();
   const athleteId = requiredString(formData, "athleteId");
   const birthDate = requiredDate(formData, "birthDate");
-  const joinedAt = optionalDate(formData, "joinedAt");
+  const enrollmentYear = enrollmentYearValue(formData, `/admin/atletas/${athleteId}/editar`);
 
   if (isFutureDate(birthDate)) {
     redirect(`/admin/atletas/${athleteId}/editar?erro=data-futura`);
   }
 
-  if (joinedAt && isFutureDate(joinedAt)) {
-    redirect(`/admin/atletas/${athleteId}/editar?erro=entrada-futura`);
-  }
 
   const currentAthlete = await getPrisma().athlete.findUnique({
     where: { id: athleteId },
@@ -195,7 +193,7 @@ export async function updateAthlete(formData: FormData) {
       email: optionalString(formData, "email"),
       gender: requiredString(formData, "gender") as Gender,
       status: requiredString(formData, "status") as AthleteStatus,
-      joinedAt,
+      enrollmentYear,
       notes: optionalString(formData, "notes"),
       address: addressData
         ? currentAthlete.addressId

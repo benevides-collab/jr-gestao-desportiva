@@ -224,7 +224,7 @@ export default async function AdminConfiguracoesPage({ searchParams }: PageProps
               type="number"
             />
             <EditableField
-              label="Regra de mensalidade atrasada"
+              label="Regra de contribuição atrasada"
               name="alerts.overdueMonthlyFeeRule"
               value={settings.alerts.overdueMonthlyFeeRule}
             />
@@ -233,7 +233,7 @@ export default async function AdminConfiguracoesPage({ searchParams }: PageProps
 
         <SettingsCard
           icon={BadgeDollarSign}
-          title="Mensalidades"
+          title="Contribuições"
           description="Parâmetros gerais do controle financeiro simples."
         >
           <div className="grid gap-3">

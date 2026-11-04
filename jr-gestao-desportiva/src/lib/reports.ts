@@ -38,7 +38,7 @@ export const reportLinks: Array<{
   },
   {
     href: "/admin/relatorios/mensalidades",
-    title: "Mensalidades",
+    title: "Contribuições",
     description: "Previsto, recebido, atrasos, parciais e isenções.",
     profiles: ["SUPER_ADMIN", "DIRETORIA", "FINANCEIRO", "SECRETARIA"],
   },

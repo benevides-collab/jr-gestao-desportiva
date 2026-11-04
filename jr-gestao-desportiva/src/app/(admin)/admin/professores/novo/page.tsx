@@ -3,7 +3,6 @@
 import { StaffForm } from "@/components/app/staff-form";
 import { getCurrentUser } from "@/lib/auth";
 import { canManageTrainingStructure } from "@/lib/permissions";
-import { getPrisma } from "@/lib/prisma";
 
 type PageProps = {
   searchParams: Promise<{ erro?: string }>;
@@ -16,10 +15,6 @@ export default async function NovoTreinadorPage({ searchParams }: PageProps) {
   }
 
   const query = await searchParams;
-  const modalities = await getPrisma().modality.findMany({
-    where: { isActive: true },
-    orderBy: { name: "asc" },
-  });
 
   return (
     <div className="space-y-6">
@@ -31,7 +26,7 @@ export default async function NovoTreinadorPage({ searchParams }: PageProps) {
           Cadastre treinadores e assistentes da equipe técnica.
         </p>
       </div>
-      <StaffForm modalities={modalities} error={query.erro} />
+      <StaffForm classes={[]} error={query.erro} />
     </div>
   );
 }

@@ -94,7 +94,7 @@ export default async function ReportsIndexPage() {
         <SummaryCard label="Documentos pendentes" value={String(pendingDocuments)} />
         <SummaryCard label="Documentos vencidos" value={String(expiredDocuments)} />
         <SummaryCard label="Presenças no mês" value={String(monthlyAttendance)} />
-        <SummaryCard label="Mensalidades atrasadas" value={String(overdueMonthlyFees)} />
+        <SummaryCard label="Contribuições atrasadas" value={String(overdueMonthlyFees)} />
         <SummaryCard
           label="Pendências críticas"
           value={String(minorAthletesWithoutLegalGuardian)}

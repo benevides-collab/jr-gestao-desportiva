@@ -194,6 +194,7 @@ model Athlete {
   email            String?
   status           AthleteStatus        @default(trial)
   joinedAt         DateTime?
+  enrollmentYear   Int?
   monthlyFeeAmount Decimal?             @db.Decimal(10, 2)
   notes            String?
   addressId        String?              @db.Uuid

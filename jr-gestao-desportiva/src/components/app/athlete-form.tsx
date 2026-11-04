@@ -37,8 +37,8 @@ export function AthleteForm({ athlete, error }: AthleteFormProps) {
         <ErrorMessage>A data de nascimento não pode ser futura.</ErrorMessage>
       ) : null}
 
-      {error === "entrada-futura" ? (
-        <ErrorMessage>A data de entrada na associação não pode ser futura.</ErrorMessage>
+      {error === "ano-matricula-invalido" ? (
+        <ErrorMessage>Informe um ano de matrícula válido, entre 1900 e o ano atual.</ErrorMessage>
       ) : null}
 
       {error === "foto-invalida" ? (
@@ -92,12 +92,15 @@ export function AthleteForm({ athlete, error }: AthleteFormProps) {
           <BirthDateField defaultValue={toDateInputValue(athlete?.birthDate)} />
 
           <div className="space-y-2">
-            <Label htmlFor="joinedAt">Data de entrada</Label>
+            <Label htmlFor="enrollmentYear">Ano da Matrícula</Label>
             <Input
-              id="joinedAt"
-              name="joinedAt"
-              type="date"
-              defaultValue={toDateInputValue(athlete?.joinedAt)}
+              id="enrollmentYear"
+              name="enrollmentYear"
+              type="number"
+              min={1900}
+              max={new Date().getFullYear()}
+              step={1}
+              defaultValue={athlete?.enrollmentYear ?? ""}
             />
           </div>
 

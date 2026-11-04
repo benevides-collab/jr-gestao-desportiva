@@ -1,4 +1,5 @@
-import type { Modality, StaffMember, StaffModality } from "@prisma/client";
+import type { StaffMember } from "@prisma/client";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import {
@@ -12,23 +13,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { staffRegistrationTypeOptions } from "@/lib/training";
 
-type StaffWithModalities = StaffMember & {
-  modalities: (StaffModality & { modality: Modality })[];
-};
+type StaffWithClasses = StaffMember;
 
 export function StaffForm({
   staff,
-  modalities,
+  classes,
   error,
 }: {
-  staff?: StaffWithModalities;
-  modalities: Modality[];
+  staff?: StaffWithClasses;
+  classes: Array<{ id: string; name: string }>;
   error?: string;
 }) {
   const action = staff ? updateStaffMember : createStaffMember;
-  const selectedModalities = new Set(
-    staff?.modalities.map((link) => link.modalityId) ?? []
-  );
 
   return (
     <form action={action} className="space-y-6">
@@ -78,24 +74,19 @@ export function StaffForm({
 
       <Card>
         <CardHeader>
-          <CardTitle>Modalidades vinculadas</CardTitle>
+          <CardTitle>Turmas vinculadas</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {modalities.map((modality) => (
-            <label
-              key={modality.id}
+          {classes.map((trainingClass) => (
+            <Link
+              key={trainingClass.id}
+              href={`/admin/turmas/${trainingClass.id}/editar`}
               className="flex items-center gap-3 rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm font-semibold text-zinc-800"
             >
-              <input
-                type="checkbox"
-                name="modalityId"
-                value={modality.id}
-                defaultChecked={selectedModalities.has(modality.id)}
-                className="size-4 rounded border-zinc-300 accent-jr-red"
-              />
-              {modality.name}
-            </label>
+              {trainingClass.name}
+            </Link>
           ))}
+          <Button asChild variant="secondary"><Link href="/admin/turmas">Gerenciar vínculos nas turmas</Link></Button>
         </CardContent>
       </Card>
 

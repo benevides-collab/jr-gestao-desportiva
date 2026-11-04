@@ -128,7 +128,7 @@ export const menuItems: MenuItem[] = [
   },
   {
     href: "/admin/professores",
-    label: "Treinadores",
+    label: "Equipe Técnica",
     icon: Stethoscope,
     allowedProfiles: ["SUPER_ADMIN", "DIRETORIA", "SECRETARIA"],
     description: "Treinadores e assistentes vinculados às turmas.",
@@ -156,10 +156,10 @@ export const menuItems: MenuItem[] = [
   },
   {
     href: "/admin/mensalidades",
-    label: "Mensalidades",
+    label: "Contribuições",
     icon: Receipt,
     allowedProfiles: financeProfiles,
-    description: "Mensalidades, pagamentos e pendências financeiras.",
+    description: "Contribuições, pagamentos e pendências financeiras.",
   },
   {
     href: "/admin/relatorios",
