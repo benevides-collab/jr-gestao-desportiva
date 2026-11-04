@@ -78,13 +78,6 @@ export const menuItems: MenuItem[] = [
     description: "Cadastro base e consulta de atletas.",
   },
   {
-    href: "/admin/responsaveis",
-    label: "Responsáveis",
-    icon: UserRoundCog,
-    allowedProfiles: guardianProfiles,
-    description: "Cadastro e vínculos de responsáveis dos atletas.",
-  },
-  {
     href: "/admin/documentos",
     label: "Documentos",
     icon: FileText,
