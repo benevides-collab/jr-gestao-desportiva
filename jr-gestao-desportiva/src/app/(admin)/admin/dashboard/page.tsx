@@ -255,7 +255,7 @@ async function loadDashboardValues() {
       },
     }),
     getPrisma().competition.count({
-      where: { responsibleTeacherId: null },
+      where: { responsibleTeacherId: null, teachers: { none: {} } },
     }),
     getPrisma().competitionAthlete.count({
       where: { participated: true, updatedAt: { gte: sevenDaysAgo } },

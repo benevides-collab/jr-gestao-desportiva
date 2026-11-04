@@ -21,11 +21,17 @@ export default async function EditCompetitionPage({
   const [competition, modalities, staffMembers] = await Promise.all([
     getPrisma().competition.findUnique({
       where: { id },
-      include: { assistants: true },
+      include: { assistants: true, teachers: true },
     }),
     getPrisma().modality.findMany({ where: { isActive: true }, orderBy: { name: "asc" } }),
     getPrisma().staffMember.findMany({
-      where: { isActive: true, type: { in: ["teacher", "professor", "assistant", "monitor", "psychologist"] } },
+      where: {
+        OR: [
+          { isActive: true, type: { in: ["teacher", "professor", "assistant", "monitor", "psychologist"] } },
+          { competitionTeacherLinks: { some: { competitionId: id } } },
+          { responsibleCompetitions: { some: { id } } },
+        ],
+      },
       orderBy: { fullName: "asc" },
     }),
   ]);

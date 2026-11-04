@@ -10,6 +10,7 @@ import { scopedCompetitionWhere } from "@/lib/competition-scope";
 import {
   competitionStatusClass,
   competitionStatusLabel,
+  competitionTeacherNames,
 } from "@/lib/competitions";
 import { canManageCompetitions, canViewCompetitions } from "@/lib/permissions";
 import { getPrisma } from "@/lib/prisma";
@@ -26,6 +27,7 @@ export default async function CompetitionsPage() {
     include: {
       modality: true,
       responsibleTeacher: true,
+      teachers: { include: { staffMember: true } },
       athletes: true,
     },
     orderBy: { startsAt: "desc" },
@@ -58,7 +60,7 @@ export default async function CompetitionsPage() {
                 <th className="px-4 py-3">Competição</th>
                 <th className="px-4 py-3">Modalidade</th>
                 <th className="px-4 py-3">Data</th>
-                <th className="px-4 py-3">Treinador</th>
+                <th className="px-4 py-3">Treinadores responsáveis</th>
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3">Atletas</th>
                 <th className="px-4 py-3 text-right">Ações</th>
@@ -79,7 +81,7 @@ export default async function CompetitionsPage() {
                     {competition.endsAt ? ` até ${formatDate(competition.endsAt)}` : ""}
                   </td>
                   <td className="px-4 py-3">
-                    {competition.responsibleTeacher?.fullName ?? "-"}
+                    {competitionTeacherNames(competition).join(", ") || "-"}
                   </td>
                   <td className="px-4 py-3">
                     <Badge className={competitionStatusClass(competition.status)}>

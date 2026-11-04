@@ -467,6 +467,7 @@ model StaffMember {
   assistedClasses           TrainingClass[]          @relation("ClassAssistant")
   classAssistantLinks       TrainingClassAssistant[]
   responsibleCompetitions   Competition[]            @relation("CompetitionResponsibleTeacher")
+  competitionTeacherLinks   CompetitionTeacher[]
   competitionAssistantLinks CompetitionAssistant[]
   users                     User[]
 
@@ -682,6 +683,7 @@ model Competition {
   updatedAt            DateTime               @updatedAt
   modality             Modality?              @relation(fields: [modalityId], references: [id])
   responsibleTeacher   StaffMember?           @relation("CompetitionResponsibleTeacher", fields: [responsibleTeacherId], references: [id])
+  teachers             CompetitionTeacher[]
   assistants           CompetitionAssistant[]
   athletes             CompetitionAthlete[]
 
@@ -689,6 +691,19 @@ model Competition {
   @@index([responsibleTeacherId])
   @@index([status])
   @@map("competitions")
+}
+
+model CompetitionTeacher {
+  id            String      @id @default(uuid()) @db.Uuid
+  competitionId String      @db.Uuid
+  staffMemberId String      @db.Uuid
+  createdAt     DateTime    @default(now())
+  competition   Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  staffMember   StaffMember @relation(fields: [staffMemberId], references: [id], onDelete: Cascade)
+
+  @@unique([competitionId, staffMemberId])
+  @@index([staffMemberId])
+  @@map("competition_teachers")
 }
 
 model CompetitionAssistant {

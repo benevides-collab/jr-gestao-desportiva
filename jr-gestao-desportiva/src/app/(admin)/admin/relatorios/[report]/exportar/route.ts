@@ -7,6 +7,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { scopedCompetitionWhere } from "@/lib/competition-scope";
 import {
   competitionAthleteStatusLabel,
+  competitionTeacherNames,
   medalLabel,
 } from "@/lib/competitions";
 import { documentStatusLabel, effectiveDocumentStatus } from "@/lib/documents";
@@ -471,7 +472,7 @@ async function exportCompetitions(params: URLSearchParams, user: NonNullable<Awa
         AND: [competitionScope],
         ...(competitionId ? { id: competitionId } : {}),
         ...(modalityId ? { modalityId } : {}),
-        ...(teacherId ? { responsibleTeacherId: teacherId } : {}),
+        ...(teacherId ? { OR: [{ responsibleTeacherId: teacherId }, { teachers: { some: { staffMemberId: teacherId } } }] } : {}),
         ...(competitionStatus ? { status: competitionStatus as never } : {}),
         ...(startsFrom || startsTo
           ? {
@@ -485,7 +486,7 @@ async function exportCompetitions(params: URLSearchParams, user: NonNullable<Awa
     },
     include: {
       athlete: true,
-      competition: { include: { modality: true, responsibleTeacher: true } },
+      competition: { include: { modality: true, responsibleTeacher: true, teachers: { include: { staffMember: true } } } },
     },
     orderBy: [{ competition: { startsAt: "desc" } }, { createdAt: "desc" }],
   });
@@ -495,7 +496,7 @@ async function exportCompetitions(params: URLSearchParams, user: NonNullable<Awa
       "Competição",
       "Data",
       "Modalidade",
-      "Professor responsável",
+      "Treinadores responsáveis",
       "Atleta",
       "Status da convocação",
       "Participou",
@@ -508,7 +509,7 @@ async function exportCompetitions(params: URLSearchParams, user: NonNullable<Awa
       record.competition.name,
       formatDate(record.competition.startsAt),
       record.competition.modality?.name ?? "",
-      record.competition.responsibleTeacher?.fullName ?? "",
+      competitionTeacherNames(record.competition).join(", "),
       record.athlete.fullName,
       competitionAthleteStatusLabel(record.status),
       record.participated ? "Sim" : "Não",

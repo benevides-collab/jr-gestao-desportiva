@@ -87,3 +87,13 @@ export function competitionAthleteStatusClass(
 
   return "border-zinc-200 bg-zinc-50 text-zinc-700";
 }
+
+export function competitionTeacherNames(competition: {
+  responsibleTeacher?: { fullName: string } | null;
+  teachers?: Array<{ staffMember: { fullName: string } }>;
+}) {
+  return [...new Set([
+    ...(competition.responsibleTeacher ? [competition.responsibleTeacher.fullName] : []),
+    ...(competition.teachers ?? []).map((link) => link.staffMember.fullName),
+  ])].sort((a, b) => a.localeCompare(b, "pt-BR"));
+}

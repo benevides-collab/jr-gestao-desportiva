@@ -59,4 +59,27 @@ assert.equal(invalidRecordParent("/admin/modalidades/nova"), null);
 assert.equal(invalidRecordParent("/admin/documentos/tipos/invalid/editar"), "/admin/documentos/tipos");
 assert.equal(invalidRecordParent("/admin/atletas/00000000-0000-4000-8000-000000000000"), null);
 
-console.log(`${invalidTokens.length + filterCases.length + 5} verificações aprovadas: sessão, assinatura, expiração e filtros de página.`);
+const filtersSource = ts.transpileModule(await readFile(new URL("../src/lib/page-filters.ts", import.meta.url), "utf8"), {
+  compilerOptions: { module: ts.ModuleKind.ESNext },
+}).outputText;
+const { competitionTeacherIds } = await loadSource("../src/lib/competition-teachers.ts", {
+  "@/lib/page-filters": `data:text/javascript;base64,${Buffer.from(filtersSource).toString("base64")}`,
+});
+const { competitionTeacherNames } = await loadSource("../src/lib/competitions.ts");
+const teacherForm = new FormData();
+teacherForm.set("teacherSelection", "multiple");
+teacherForm.append("teacherIds", "a");
+teacherForm.append("teacherIds", "a");
+teacherForm.append("teacherIds", "b");
+assert.deepEqual(competitionTeacherIds(teacherForm), ["a", "b"]);
+teacherForm.delete("teacherIds");
+teacherForm.set("responsibleTeacherId", "legacy");
+assert.deepEqual(competitionTeacherIds(teacherForm), []);
+teacherForm.delete("teacherSelection");
+assert.deepEqual(competitionTeacherIds(teacherForm), ["legacy"]);
+teacherForm.delete("responsibleTeacherId");
+assert.deepEqual(competitionTeacherIds(teacherForm), []);
+assert.deepEqual(competitionTeacherNames({ responsibleTeacher: { fullName: "Ana" }, teachers: [{ staffMember: { fullName: "Bruno" } }, { staffMember: { fullName: "Ana" } }] }), ["Ana", "Bruno"]);
+assert.deepEqual(competitionTeacherNames({ responsibleTeacher: { fullName: "Ana" } }), ["Ana"]);
+
+console.log(`${invalidTokens.length + filterCases.length + 11} verificações aprovadas: sessão, filtros e treinadores de competições.`);

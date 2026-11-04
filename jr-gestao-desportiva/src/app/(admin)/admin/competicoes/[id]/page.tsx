@@ -21,6 +21,7 @@ import {
   competitionAthleteStatusLabel,
   competitionAthleteStatusOptions,
   competitionStatusLabel,
+  competitionTeacherNames,
   medalLabel,
   medalOptions,
 } from "@/lib/competitions";
@@ -53,6 +54,7 @@ export default async function CompetitionDetailPage({
     include: {
       modality: true,
       responsibleTeacher: true,
+      teachers: { include: { staffMember: true } },
       assistants: { include: { staffMember: true } },
       athletes: {
         include: {
@@ -81,6 +83,7 @@ export default async function CompetitionDetailPage({
     : null;
   const isLinkedStaff = Boolean(staff && (
     competition.responsibleTeacherId === staff.id ||
+    competition.teachers.some((teacher) => teacher.staffMemberId === staff.id) ||
     competition.assistants.some((assistant) => assistant.staffMemberId === staff.id)
   ));
 
@@ -133,7 +136,7 @@ export default async function CompetitionDetailPage({
           <Info label="Local" value={competition.location ?? "-"} />
           <Info label="Cidade/UF" value={[competition.city, competition.state].filter(Boolean).join(" / ") || "-"} />
           <Info label="Organizador" value={competition.organizer ?? "-"} />
-          <Info label="Treinador" value={competition.responsibleTeacher?.fullName ?? "-"} />
+          <Info label="Treinadores responsáveis" value={competitionTeacherNames(competition).join(", ") || "-"} />
           <Info
             label="Assistentes"
             value={

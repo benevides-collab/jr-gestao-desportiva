@@ -20,6 +20,7 @@ import {
   competitionAthleteStatusLabel,
   competitionAthleteStatusOptions,
   competitionStatusOptions,
+  competitionTeacherNames,
   medalLabel,
   medalOptions,
 } from "@/lib/competitions";
@@ -57,7 +58,7 @@ export default async function CompetitionReportPage({ searchParams }: PageProps)
       AND: [competitionScope],
       ...(competitionId ? { id: competitionId } : {}),
       ...(modalityId ? { modalityId } : {}),
-      ...(teacherId ? { responsibleTeacherId: teacherId } : {}),
+      ...(teacherId ? { OR: [{ responsibleTeacherId: teacherId }, { teachers: { some: { staffMemberId: teacherId } } }] } : {}),
       ...(competitionStatus ? { status: competitionStatus as CompetitionStatus } : {}),
       ...(startsFrom || startsTo
         ? {
@@ -75,7 +76,7 @@ export default async function CompetitionReportPage({ searchParams }: PageProps)
       where,
       include: {
         athlete: true,
-        competition: { include: { modality: true, responsibleTeacher: true } },
+        competition: { include: { modality: true, responsibleTeacher: true, teachers: { include: { staffMember: true } } } },
       },
       orderBy: [{ competition: { startsAt: "desc" } }, { createdAt: "desc" }],
     }),
@@ -225,7 +226,7 @@ export default async function CompetitionReportPage({ searchParams }: PageProps)
                 <th className="px-4 py-3">Competição</th>
                 <th className="px-4 py-3">Data</th>
                 <th className="px-4 py-3">Modalidade</th>
-                <th className="px-4 py-3">Professor</th>
+                <th className="px-4 py-3">Treinadores responsáveis</th>
                 <th className="px-4 py-3">Atleta</th>
                 <th className="px-4 py-3">Convocação</th>
                 <th className="px-4 py-3">Participou</th>
@@ -244,7 +245,7 @@ export default async function CompetitionReportPage({ searchParams }: PageProps)
                   <td className="px-4 py-3">{formatDate(record.competition.startsAt)}</td>
                   <td className="px-4 py-3">{record.competition.modality?.name ?? "-"}</td>
                   <td className="px-4 py-3">
-                    {record.competition.responsibleTeacher?.fullName ?? "-"}
+                    {competitionTeacherNames(record.competition).join(", ") || "-"}
                   </td>
                   <td className="px-4 py-3">{record.athlete.fullName}</td>
                   <td className="px-4 py-3">{competitionAthleteStatusLabel(record.status)}</td>

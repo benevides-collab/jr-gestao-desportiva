@@ -10,6 +10,7 @@ export async function scopedCompetitionWhere(user: SessionUser): Promise<Prisma.
   return {
     OR: [
       { responsibleTeacherId: staff.id },
+      { teachers: { some: { staffMemberId: staff.id } } },
       { assistants: { some: { staffMemberId: staff.id } } },
     ],
   };

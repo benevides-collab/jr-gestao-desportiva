@@ -12,6 +12,7 @@ import { competitionStatusOptions } from "@/lib/competitions";
 
 type CompetitionWithAssistants = Competition & {
   assistants?: Array<{ staffMemberId: string }>;
+  teachers?: Array<{ staffMemberId: string }>;
 };
 
 type CompetitionFormProps = {
@@ -29,7 +30,11 @@ export function CompetitionForm({
   const selectedAssistants = new Set(
     competition?.assistants?.map((assistant) => assistant.staffMemberId) ?? []
   );
-  const teachers = staffMembers.filter((staff) => (staff.type === "teacher" || staff.type === "professor"));
+  const selectedTeachers = new Set([
+    ...(competition?.responsibleTeacherId ? [competition.responsibleTeacherId] : []),
+    ...(competition?.teachers ?? []).map((teacher) => teacher.staffMemberId),
+  ]);
+  const teachers = staffMembers.filter((staff) => staff.type === "teacher" || staff.type === "professor" || selectedTeachers.has(staff.id));
   const assistants = staffMembers.filter((staff) => staff.type === "assistant" || staff.type === "monitor" || staff.type === "psychologist");
 
   return (
@@ -73,15 +78,20 @@ export function CompetitionForm({
               value={competition?.status ?? "planned"}
               options={competitionStatusOptions}
             />
-            <SelectInput
-              label="Treinador responsável"
-              name="responsibleTeacherId"
-              value={competition?.responsibleTeacherId}
-              options={teachers.map((teacher) => ({
-                value: teacher.id,
-                label: teacher.fullName,
-              }))}
-            />
+            <fieldset className="space-y-2 md:col-span-2">
+              <legend className="text-sm font-bold text-zinc-950">Treinadores responsáveis</legend>
+              <input type="hidden" name="teacherSelection" value="multiple" />
+              <p className="text-xs text-zinc-600">Selecione um ou mais treinadores que acompanharão a competição.</p>
+              <div className="grid gap-2 rounded-md border border-zinc-200 bg-zinc-50 p-3 sm:grid-cols-2">
+                {teachers.map((teacher) => (
+                  <label key={teacher.id} className="flex items-center gap-3 text-sm font-semibold text-zinc-800">
+                    <input type="checkbox" name="teacherIds" value={teacher.id} defaultChecked={selectedTeachers.has(teacher.id)} className="size-4 shrink-0 accent-jr-red" />
+                    <span>{teacher.fullName}{teacher.isActive ? "" : " (inativo)"}</span>
+                  </label>
+                ))}
+                {teachers.length === 0 ? <p className="text-sm text-zinc-600">Nenhum treinador ativo cadastrado.</p> : null}
+              </div>
+            </fieldset>
             <div className="space-y-2 md:col-span-2">
               <Label>Equipe de apoio envolvida</Label>
               <div className="grid gap-2 rounded-md border border-zinc-200 bg-zinc-50 p-3 sm:grid-cols-2">

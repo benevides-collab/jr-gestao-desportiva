@@ -20,6 +20,8 @@ import {
   canUpdateCompetitionParticipation,
 } from "@/lib/permissions";
 import { getPrisma } from "@/lib/prisma";
+import { competitionTeacherIds, validateCompetitionTeachers } from "@/lib/competition-teachers";
+import { scopedCompetitionWhere } from "@/lib/competition-scope";
 
 function text(formData: FormData, key: string) {
   const value = formData.get(key);
@@ -87,24 +89,29 @@ async function requireCompetitionManager() {
 export async function createCompetition(formData: FormData) {
   await requireCompetitionManager();
 
-  const competition = await getPrisma().competition.create({
-    data: {
-      name: requiredText(formData, "name"),
-      modalityId: text(formData, "modalityId"),
-      responsibleTeacherId: text(formData, "responsibleTeacherId"),
-      location: text(formData, "location"),
-      address: text(formData, "address"),
-      city: text(formData, "city"),
-      state: text(formData, "state"),
-      organizer: text(formData, "organizer"),
-      meetingTime: text(formData, "meetingTime"),
-      transportation: text(formData, "transportation"),
-      status: competitionStatus(formData),
-      startsAt: requiredDate(formData, "startsAt"),
-      endsAt: optionalDate(formData, "endsAt"),
-      notes: text(formData, "notes"),
-      assistants: { create: assistantLinks(formData) },
-    },
+  const teacherIds = competitionTeacherIds(formData);
+  const competition = await getPrisma().$transaction(async (tx) => {
+    await validateCompetitionTeachers(tx, teacherIds);
+    return tx.competition.create({
+      data: {
+        name: requiredText(formData, "name"),
+        modalityId: text(formData, "modalityId"),
+        responsibleTeacherId: teacherIds[0] ?? null,
+        teachers: { create: teacherIds.map((staffMemberId) => ({ staffMemberId })) },
+        location: text(formData, "location"),
+        address: text(formData, "address"),
+        city: text(formData, "city"),
+        state: text(formData, "state"),
+        organizer: text(formData, "organizer"),
+        meetingTime: text(formData, "meetingTime"),
+        transportation: text(formData, "transportation"),
+        status: competitionStatus(formData),
+        startsAt: requiredDate(formData, "startsAt"),
+        endsAt: optionalDate(formData, "endsAt"),
+        notes: text(formData, "notes"),
+        assistants: { create: assistantLinks(formData) },
+      },
+    });
   });
 
   redirect(`/admin/competicoes/${competition.id}`);
@@ -118,28 +125,41 @@ export async function updateCompetition(formData: FormData) {
     redirect("/admin/competicoes");
   }
 
-  await getPrisma().competition.update({
-    where: { id },
-    data: {
-      name: requiredText(formData, "name"),
-      modalityId: text(formData, "modalityId"),
-      responsibleTeacherId: text(formData, "responsibleTeacherId"),
-      location: text(formData, "location"),
-      address: text(formData, "address"),
-      city: text(formData, "city"),
-      state: text(formData, "state"),
-      organizer: text(formData, "organizer"),
-      meetingTime: text(formData, "meetingTime"),
-      transportation: text(formData, "transportation"),
-      status: competitionStatus(formData),
-      startsAt: requiredDate(formData, "startsAt"),
-      endsAt: optionalDate(formData, "endsAt"),
-      notes: text(formData, "notes"),
-      assistants: {
-        deleteMany: {},
-        create: assistantLinks(formData),
+  const teacherIds = competitionTeacherIds(formData);
+  await getPrisma().$transaction(async (tx) => {
+    const existing = await tx.competition.findUniqueOrThrow({ where: { id }, include: { teachers: true } });
+    const preserved = [
+      ...(existing.responsibleTeacherId ? [existing.responsibleTeacherId] : []),
+      ...existing.teachers.map((teacher) => teacher.staffMemberId),
+    ];
+    await validateCompetitionTeachers(tx, teacherIds, preserved);
+    return tx.competition.update({
+      where: { id },
+      data: {
+        name: requiredText(formData, "name"),
+        modalityId: text(formData, "modalityId"),
+        responsibleTeacherId: teacherIds[0] ?? null,
+        teachers: {
+          deleteMany: { staffMemberId: { notIn: teacherIds } },
+          createMany: { data: teacherIds.map((staffMemberId) => ({ staffMemberId })), skipDuplicates: true },
+        },
+        location: text(formData, "location"),
+        address: text(formData, "address"),
+        city: text(formData, "city"),
+        state: text(formData, "state"),
+        organizer: text(formData, "organizer"),
+        meetingTime: text(formData, "meetingTime"),
+        transportation: text(formData, "transportation"),
+        status: competitionStatus(formData),
+        startsAt: requiredDate(formData, "startsAt"),
+        endsAt: optionalDate(formData, "endsAt"),
+        notes: text(formData, "notes"),
+        assistants: {
+          deleteMany: {},
+          create: assistantLinks(formData),
+        },
       },
-    },
+    });
   });
 
   redirect(`/admin/competicoes/${id}`);
@@ -201,9 +221,12 @@ export async function updateCompetitionAthlete(formData: FormData) {
 
   const id = requiredText(formData, "competitionAthleteId");
   const competitionId = requiredText(formData, "competitionId");
+  const scope = await scopedCompetitionWhere(user);
+  const allowed = await getPrisma().competition.findFirst({ where: { id: competitionId, AND: [scope] }, select: { id: true } });
+  if (!allowed) redirect("/acesso-negado");
 
   await getPrisma().competitionAthlete.update({
-    where: { id },
+    where: { id, competitionId },
     data: {
       status: athleteStatus(formData),
       documentsOk: checkbox(formData, "documentsOk"),
@@ -226,10 +249,10 @@ export async function saveCompetitionEventResults(form: FormData) {
   if (!user || !canUpdateCompetitionParticipation(user.role)) redirect("/acesso-negado");
   const competitionId = requiredText(form, "competitionId");
   const competitionAthleteId = requiredText(form, "competitionAthleteId");
-  const competition = await getPrisma().competition.findUniqueOrThrow({ where: { id: competitionId }, include: { assistants: true } });
+  const competition = await getPrisma().competition.findUniqueOrThrow({ where: { id: competitionId }, include: { assistants: true, teachers: true } });
   if (!canManageCompetitions(user.role)) {
     const staff = await findStaffMemberForUser(user);
-    if (!staff || (competition.responsibleTeacherId !== staff.id && !competition.assistants.some((link) => link.staffMemberId === staff.id))) redirect("/acesso-negado");
+    if (!staff || (competition.responsibleTeacherId !== staff.id && !competition.teachers.some((link) => link.staffMemberId === staff.id) && !competition.assistants.some((link) => link.staffMemberId === staff.id))) redirect("/acesso-negado");
   }
   await getPrisma().$transaction(async (tx) => {
     const link = await tx.competitionAthlete.findFirstOrThrow({ where: { id: competitionAthleteId, competitionId }, include: { eventResults: true } });
