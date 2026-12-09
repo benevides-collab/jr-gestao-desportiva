@@ -77,7 +77,7 @@ export async function saveAttendanceCall(formData: FormData) {
         },
         update: {
           status,
-          notes,
+          ...(formData.has(`notes-${athleteId}`) ? { notes } : {}),
           updatedByUserId: user.id === "dev-admin" ? null : user.id,
         },
       });

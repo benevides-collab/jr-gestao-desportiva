@@ -143,7 +143,6 @@ export default async function TurmaPresencaPage({
             restrictions: athlete.medicalInfo?.physicalRestrictions ?? null,
             emergency: [emergency?.fullName, emergency?.phone].filter(Boolean).join(" "),
             status: attendance?.status ?? null,
-            notes: attendance?.notes ?? "",
           };
         })}
       />
