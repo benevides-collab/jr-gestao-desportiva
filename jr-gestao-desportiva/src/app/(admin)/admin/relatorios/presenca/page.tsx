@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
-import type { AttendanceStatus } from "@prisma/client";
+import { AttendanceReportActions } from "@/components/app/attendance-report-actions";
+import { buildAttendanceReport } from "@/lib/attendance-report";
 
 import {
   FilterActions,
@@ -10,11 +11,9 @@ import {
 } from "@/components/app/report-components";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
-  attendanceStatusLabel,
   attendanceStatusOptions,
   scopedTrainingClassWhere,
 } from "@/lib/attendance";
-import { formatDate } from "@/lib/athletes";
 import { getCurrentUser } from "@/lib/auth";
 import { canViewAttendanceReports } from "@/lib/permissions";
 import { getPrisma } from "@/lib/prisma";
@@ -51,7 +50,6 @@ export default async function AttendanceReportPage({ searchParams }: PageProps) 
         }
       : {}),
     ...(athleteId ? { athleteId } : {}),
-    ...(status ? { status: status as AttendanceStatus } : {}),
     trainingClass: {
       AND: [classScope],
       ...(trainingClassId ? { id: trainingClassId } : {}),
@@ -71,9 +69,8 @@ export default async function AttendanceReportPage({ searchParams }: PageProps) 
     getPrisma().attendance.findMany({
       where,
       include: {
-        athlete: true,
-        recordedByUser: true,
-        trainingClass: { include: { modality: true, teacher: true } },
+        athlete: { select: { id: true, fullName: true } },
+        trainingClass: { include: { modality: true, teacher: true, teachers: { include: { staffMember: true } } } },
       },
       orderBy: [{ attendanceDate: "desc" }, { createdAt: "desc" }],
     }),
@@ -93,10 +90,8 @@ export default async function AttendanceReportPage({ searchParams }: PageProps) 
     }),
   ]);
 
-  const present = records.filter((record) =>
-    ["present", "partial"].includes(record.status),
-  ).length;
-  const attendancePercent = records.length > 0 ? (present / records.length) * 100 : 0;
+  const report = buildAttendanceReport(records, query, athletes.find((a) => a.id === athleteId)?.fullName);
+  const summary = report.summary;
   const exportHref = `/admin/relatorios/presenca/exportar?${new URLSearchParams(
     Object.entries(query).filter(([, value]) => value) as [string, string][],
   ).toString()}`;
@@ -105,32 +100,30 @@ export default async function AttendanceReportPage({ searchParams }: PageProps) 
     <div className="space-y-6">
       <ReportPageHeader
         title="Relatório de presença"
-        description="Frequência por turma, atleta, período e status."
-        exportHref={exportHref}
+        description="Frequência dos atletas no período selecionado."
       />
+      <AttendanceReportActions key={new URLSearchParams(Object.entries(query).filter(([, value]) => value) as [string, string][]).toString()} report={report} exportHref={exportHref} />
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-7">
-        <SummaryCard label="Total" value={String(records.length)} />
-        <SummaryCard label="Presenças" value={String(present)} />
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-7">
+        <SummaryCard label="Total de registros" value={String(summary.total)} />
+        <SummaryCard label="Presenças" value={String(summary.present)} />
         <SummaryCard
           label="Faltas"
-          value={String(records.filter((record) => record.status === "absent").length)}
+          value={String(summary.absent)}
         />
         <SummaryCard
           label="Justificadas"
-          value={String(
-            records.filter((record) => record.status === "justified_absence").length,
-          )}
+          value={String(summary.justified)}
         />
         <SummaryCard
           label="Dispensados"
-          value={String(records.filter((record) => record.status === "dispensed").length)}
+          value={String(summary.dispensed)}
         />
         <SummaryCard
           label="Atrasos"
-          value={String(records.filter((record) => record.status === "late").length)}
+          value={String(summary.late)}
         />
-        <SummaryCard label="% Presença" value={formatPercent(attendancePercent)} />
+        <SummaryCard label="% Presença" value={formatPercent(summary.percentage)} />
       </div>
 
       <Card>
@@ -202,38 +195,37 @@ export default async function AttendanceReportPage({ searchParams }: PageProps) 
         </CardContent>
       </Card>
 
-      <Card>
-        <CardContent className="overflow-x-auto p-0">
-          <table className="w-full min-w-[950px] text-left text-sm">
-            <thead className="bg-zinc-100 text-xs uppercase text-zinc-600">
-              <tr>
-                <th className="px-4 py-3">Data</th>
-                <th className="px-4 py-3">Atleta</th>
-                <th className="px-4 py-3">Turma</th>
-                <th className="px-4 py-3">Modalidade</th>
-                <th className="px-4 py-3">Professor</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Observação</th>
-                <th className="px-4 py-3">Registrado por</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-200">
-              {records.map((record) => (
-                <tr key={record.id}>
-                  <td className="px-4 py-3">{formatDate(record.attendanceDate)}</td>
-                  <td className="px-4 py-3 font-bold text-zinc-950">{record.athlete.fullName}</td>
-                  <td className="px-4 py-3">{record.trainingClass.name}</td>
-                  <td className="px-4 py-3">{record.trainingClass.modality.name}</td>
-                  <td className="px-4 py-3">{record.trainingClass.teacher?.fullName ?? "Responsável pendente"}</td>
-                  <td className="px-4 py-3">{attendanceStatusLabel(record.status)}</td>
-                  <td className="px-4 py-3">{record.notes ?? "-"}</td>
-                  <td className="px-4 py-3">{record.recordedByUser?.name ?? "-"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </CardContent>
-      </Card>
+      <div className="space-y-5" aria-label="Resultado do relatório">
+        <div>
+          <p className="text-sm font-semibold text-zinc-700">Período: {report.period}</p>
+          {report.athlete ? <p className="mt-1 text-sm text-zinc-600">Atleta: {report.athlete}</p> : null}
+          <p className="mt-2 text-xs text-zinc-500">Presenças incluem atrasos e participação parcial. A frequência considera os registros do período; dias sem treino não contam como falta.</p>
+          {report.status ? <p className="mt-1 text-xs text-zinc-500">Status: {report.status}. O filtro seleciona as linhas; os totais e percentuais consideram o período completo.</p> : null}
+        </div>
+        {report.sections.map((section, sectionIndex) => (
+          <Card key={sectionIndex}>
+            <CardHeader className="border-b border-zinc-200">
+              <CardTitle>{section.title}</CardTitle>
+              {section.context.map((text) => <p key={text} className="text-sm text-zinc-600">{text}</p>)}
+              <p className="text-sm font-bold text-jr-red">{section.summary}</p>
+            </CardHeader>
+            <CardContent className="overflow-x-auto p-0">
+              <table className="w-full text-left text-sm">
+                <caption className="sr-only">{section.title} — {report.period}</caption>
+                <thead className="bg-zinc-50 text-xs uppercase text-zinc-600">
+                  <tr>{section.columns.map((column) => <th key={column} scope="col" className="px-4 py-3">{column}</th>)}</tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-200">
+                  {section.rows.map((row, index) => (
+                    <tr key={index}>{row.map((cell, column) => <td key={column} className={`px-4 py-3 ${column === 0 ? "font-semibold text-zinc-950" : "text-zinc-600"}`}>{cell}</td>)}</tr>
+                  ))}
+                </tbody>
+              </table>
+            </CardContent>
+          </Card>
+        ))}
+        {!report.sections.length ? <Card><CardContent className="p-6 text-sm text-zinc-600">Nenhum registro encontrado para os filtros selecionados.</CardContent></Card> : null}
+      </div>
     </div>
   );
 }

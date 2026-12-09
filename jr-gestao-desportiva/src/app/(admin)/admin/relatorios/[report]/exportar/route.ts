@@ -1,7 +1,8 @@
 import { NextRequest } from "next/server";
 import type { MonthlyFeeStatus } from "@prisma/client";
 
-import { attendanceStatusLabel, scopedTrainingClassWhere } from "@/lib/attendance";
+import { scopedTrainingClassWhere } from "@/lib/attendance";
+import { attendanceReportCsv, buildAttendanceReport } from "@/lib/attendance-report";
 import { calculateAge, formatDate, isMinor } from "@/lib/athletes";
 import { getCurrentUser } from "@/lib/auth";
 import { scopedCompetitionWhere } from "@/lib/competition-scope";
@@ -319,7 +320,6 @@ async function exportAttendance(
   const records = await getPrisma().attendance.findMany({
     where: {
       ...(athleteId ? { athleteId } : {}),
-      ...(status ? { status: status as never } : {}),
       ...(dateFrom || dateTo
         ? {
             attendanceDate: {
@@ -343,26 +343,15 @@ async function exportAttendance(
       },
     },
     include: {
-      athlete: true,
-      recordedByUser: true,
-      trainingClass: { include: { modality: true, teacher: true } },
+      athlete: { select: { id: true, fullName: true } },
+      trainingClass: { include: { modality: true, teacher: true, teachers: { include: { staffMember: true } } } },
     },
     orderBy: [{ attendanceDate: "desc" }, { createdAt: "desc" }],
   });
 
-  return [
-    ["Data", "Atleta", "Turma", "Modalidade", "Professor", "Status", "Observação", "Registrado por"],
-    ...records.map((record) => [
-      formatDate(record.attendanceDate),
-      record.athlete.fullName,
-      record.trainingClass.name,
-      record.trainingClass.modality.name,
-      record.trainingClass.teacher?.fullName ?? "Responsável pendente",
-      attendanceStatusLabel(record.status),
-      record.notes ?? "",
-      record.recordedByUser?.name ?? "",
-    ]),
-  ];
+  return attendanceReportCsv(buildAttendanceReport(records, {
+    atleta: athleteId, turma: trainingClassId, status, inicio: dateFrom, fim: dateTo,
+  }));
 }
 
 async function exportMonthlyFees(params: URLSearchParams) {
