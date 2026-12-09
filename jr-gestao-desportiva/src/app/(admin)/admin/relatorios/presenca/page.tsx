@@ -109,7 +109,7 @@ export default async function AttendanceReportPage({ searchParams }: PageProps) 
         exportHref={exportHref}
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-7">
         <SummaryCard label="Total" value={String(records.length)} />
         <SummaryCard label="Presenças" value={String(present)} />
         <SummaryCard
@@ -121,6 +121,10 @@ export default async function AttendanceReportPage({ searchParams }: PageProps) 
           value={String(
             records.filter((record) => record.status === "justified_absence").length,
           )}
+        />
+        <SummaryCard
+          label="Dispensados"
+          value={String(records.filter((record) => record.status === "dispensed").length)}
         />
         <SummaryCard
           label="Atrasos"

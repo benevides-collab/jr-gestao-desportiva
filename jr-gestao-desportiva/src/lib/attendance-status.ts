@@ -7,6 +7,7 @@ export const attendanceStatusOptions: {
   { value: "present", label: "Presente" },
   { value: "absent", label: "Falta" },
   { value: "justified_absence", label: "Falta justificada" },
+  { value: "dispensed", label: "Dispensado" },
   { value: "late", label: "Atraso" },
   { value: "medical_leave", label: "Dispensa médica" },
   { value: "partial", label: "Participou parcialmente" },

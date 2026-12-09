@@ -55,6 +55,7 @@ enum AttendanceStatus {
   present
   absent
   justified_absence
+  dispensed
   late
   medical_leave
   partial
