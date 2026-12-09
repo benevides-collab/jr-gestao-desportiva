@@ -27,7 +27,7 @@ import {
 
 type AthleteForDocuments = {
   id: string;
-  birthDate: Date;
+  birthDate: Date | null;
 };
 
 type DocumentTypeRow = {

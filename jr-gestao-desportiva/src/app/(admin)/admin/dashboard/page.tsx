@@ -305,7 +305,7 @@ async function loadDashboardValues() {
     (athlete) => isMinor(athlete.birthDate),
   ).length;
   const birthdaysThisMonth = activeAthletesForAge.filter(
-    (athlete) => athlete.birthDate.getUTCMonth() === today.getUTCMonth(),
+    (athlete) => athlete.birthDate?.getUTCMonth() === today.getUTCMonth(),
   ).length;
   const athletesWithoutValidMedicalCertificate = activeAthletesWithDocuments.filter(
     (athlete) =>

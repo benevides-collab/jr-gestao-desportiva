@@ -121,7 +121,7 @@ export default async function AthleteReportPage({ searchParams }: PageProps) {
 
     return (
       (minor === "sim" ? isMinor(athlete.birthDate) : true) &&
-      (minor === "nao" ? !isMinor(athlete.birthDate) : true) &&
+      (minor === "nao" ? isMinor(athlete.birthDate) === false : true) &&
       (legalGuardian === "com" ? hasLegalGuardian : true) &&
       (legalGuardian === "sem" ? !hasLegalGuardian : true) &&
       (school === "com" ? hasSchool : true) &&
@@ -315,7 +315,7 @@ export default async function AthleteReportPage({ searchParams }: PageProps) {
                     <td className="px-4 py-3 font-bold text-zinc-950">
                       <Link href={`/admin/atletas/${athlete.id}`}>{athlete.fullName}</Link>
                     </td>
-                    <td className="px-4 py-3">{calculateAge(athlete.birthDate)}</td>
+                    <td className="px-4 py-3">{calculateAge(athlete.birthDate) ?? "Não informada"}</td>
                     <td className="px-4 py-3">{athleteStatusLabels[athlete.status]}</td>
                     <td className="px-4 py-3">
                       {athlete.classes

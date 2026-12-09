@@ -462,7 +462,7 @@ function GeneralDatarab({
   age,
 }: {
   athlete: AthleteDetails;
-  age: number;
+  age: number | null;
 }) {
   return (
     <>
@@ -487,7 +487,7 @@ function GeneralDatarab({
           <CardContent className="grid gap-4 sm:grid-cols-2">
             <Info label="Status" value={athleteStatusLabels[athlete.status]} />
             <Info label="Nome social / apelido" value={athlete.preferredName ?? "-"} />
-            <Info label="Idade" value={`${age} anos`} />
+            <Info label="Idade" value={age === null ? "Não informada" : `${age} anos`} />
             <Info label="Nascimento" value={formatDate(athlete.birthDate)} />
             <Info label="Ano da Matrícula" value={athlete.enrollmentYear?.toString() ?? "-"} />
             <Info label="Deficiências" value={disabilityLabels(athlete.disabilities)} />

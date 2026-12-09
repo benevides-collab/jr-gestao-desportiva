@@ -27,7 +27,7 @@ type PageProps = {
 type PendingRow = {
   athleteId: string;
   athleteName: string;
-  age: number;
+  age: number | null;
   classes: string;
   type: string;
   severity: "critical" | "warning" | "info";
@@ -104,7 +104,7 @@ export default async function CriticalPendingReportPage({ searchParams }: PagePr
   const currentYear = currentReferenceYear();
   const rows = athletes
     .filter((athlete) => (minor === "sim" ? isMinor(athlete.birthDate) : true))
-    .filter((athlete) => (minor === "nao" ? !isMinor(athlete.birthDate) : true))
+    .filter((athlete) => (minor === "nao" ? isMinor(athlete.birthDate) === false : true))
     .flatMap((athlete): PendingRow[] => {
       const age = calculateAge(athlete.birthDate);
       const classLabel =
@@ -121,7 +121,11 @@ export default async function CriticalPendingReportPage({ searchParams }: PagePr
       const legal = athlete.guardians.find((link) => link.isLegalGuardian);
       const emergency = athlete.guardians.find((link) => link.isEmergencyContact);
 
-      if (age < 18 && !legal) {
+      if (age === null) {
+        rowsForAthlete.push({ ...base, type: "Data de nascimento não informada", severity: "info", related: "Cadastro", action: "Completar a data de nascimento quando disponível." });
+      }
+
+      if (age !== null && age < 18 && !legal) {
         rowsForAthlete.push({
           ...base,
           type: "Atleta menor sem responsável legal",
@@ -131,7 +135,7 @@ export default async function CriticalPendingReportPage({ searchParams }: PagePr
         });
       }
 
-      if (age < 18 && !athlete.schools.some((link) => link.isCurrent)) {
+      if (age !== null && age < 18 && !athlete.schools.some((link) => link.isCurrent)) {
         rowsForAthlete.push({
           ...base,
           type: "Atleta menor sem escola",
@@ -381,7 +385,7 @@ export default async function CriticalPendingReportPage({ searchParams }: PagePr
               {rows.map((row, index) => (
                 <tr key={`${row.athleteId}-${row.type}-${index}`}>
                   <td className="px-4 py-3 font-bold text-zinc-950">{row.athleteName}</td>
-                  <td className="px-4 py-3">{row.age}</td>
+                  <td className="px-4 py-3">{row.age ?? "Não informada"}</td>
                   <td className="px-4 py-3">{row.classes}</td>
                   <td className="px-4 py-3">{row.type}</td>
                   <td className="px-4 py-3">{severityLabels[row.severity]}</td>

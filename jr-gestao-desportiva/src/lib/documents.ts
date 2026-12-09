@@ -109,9 +109,11 @@ export function effectiveDocumentStatus(
 
 export function appliesToAthlete(
   documentType: Pick<DocumentType, "appliesToAdults" | "appliesToMinors">,
-  birthDate: Date
+  birthDate: Date | null
 ) {
-  return calculateAge(birthDate) < 18
+  const age = calculateAge(birthDate);
+  if (age === null) return documentType.appliesToMinors && documentType.appliesToAdults;
+  return age < 18
     ? documentType.appliesToMinors
     : documentType.appliesToAdults;
 }

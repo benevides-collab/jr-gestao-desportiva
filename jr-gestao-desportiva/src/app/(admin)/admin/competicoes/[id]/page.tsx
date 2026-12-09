@@ -175,7 +175,7 @@ export default async function CompetitionDetailPage({
                         {link.athlete.fullName}
                       </h2>
                       <p className="text-sm font-semibold text-zinc-600">
-                        {calculateAge(link.athlete.birthDate)} anos ·{" "}
+                        {calculateAge(link.athlete.birthDate) === null ? "Idade não informada" : `${calculateAge(link.athlete.birthDate)} anos`} ·{" "}
                         {link.athlete.classes
                           .map((item) => item.trainingClass.name)
                           .join(", ") || "Sem turma"}
@@ -344,7 +344,7 @@ function CompetitionAthleteForm({
 }
 
 function competitionAlerts(athlete: {
-  birthDate: Date;
+  birthDate: Date | null;
   guardians: Array<{ isLegalGuardian: boolean; isEmergencyContact: boolean }>;
   medicalInfo: { restrictions: string | null; physicalRestrictions: string | null } | null;
   documents: Array<{
@@ -371,11 +371,12 @@ function competitionAlerts(athlete: {
   );
   const medicalStatus = medicalDocument ? effectiveDocumentStatus(medicalDocument) : null;
 
+  if (!athlete.birthDate) alerts.push("data de nascimento não informada");
   if (!medicalDocument) alerts.push("sem atestado válido");
   if (medicalStatus === "expired") alerts.push("atestado vencido");
   if (requiredPending) alerts.push("documento obrigatório pendente");
   if (authorizationPending) alerts.push("autorização de participação pendente");
-  if (calculateAge(athlete.birthDate) < 18 && !hasLegalGuardian) {
+  if (athlete.birthDate && (calculateAge(athlete.birthDate) ?? 18) < 18 && !hasLegalGuardian) {
     alerts.push("responsável legal ausente");
   }
   if (!hasEmergencyContact) alerts.push("contato de emergência ausente");

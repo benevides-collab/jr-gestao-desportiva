@@ -14,7 +14,8 @@ export const genderLabels: Record<Gender, string> = {
   not_informed: "Não informado",
 };
 
-export function calculateAge(birthDate: Date) {
+export function calculateAge(birthDate: Date | null | undefined) {
+  if (!birthDate || !Number.isFinite(birthDate.getTime())) return null;
   const today = new Date();
   let age = today.getFullYear() - birthDate.getFullYear();
   const monthDiff = today.getMonth() - birthDate.getMonth();
@@ -29,8 +30,19 @@ export function calculateAge(birthDate: Date) {
   return age;
 }
 
-export function isMinor(birthDate: Date) {
-  return calculateAge(birthDate) < 18;
+export function isMinor(birthDate: Date | null | undefined) {
+  const age = calculateAge(birthDate);
+  return age === null ? null : age < 18;
+}
+
+export function parseBirthDate(value: string) {
+  const raw = value.trim();
+  if (!raw) return null;
+  const date = new Date(`${raw}T00:00:00.000Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw) || !Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== raw) {
+    throw new Error("INVALID_BIRTH_DATE");
+  }
+  return date;
 }
 
 export function formatDate(date: Date | null | undefined) {

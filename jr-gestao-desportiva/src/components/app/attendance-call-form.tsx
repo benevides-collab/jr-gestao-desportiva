@@ -12,7 +12,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { attendanceStatusLabel, attendanceStatusOptions } from "@/lib/attendance-status";
 
-type Attendee = { id: string; name: string; photoUrl: string | null; preferredName: string | null; age: number; classStatus: string; restrictions: string | null; emergency: string; status: AttendanceStatus | null; notes: string };
+type Attendee = { id: string; name: string; photoUrl: string | null; preferredName: string | null; age: number | null; classStatus: string; restrictions: string | null; emergency: string; status: AttendanceStatus | null; notes: string };
 
 function SaveCall() {
   const { pending } = useFormStatus();
@@ -36,7 +36,7 @@ export function AttendanceCallForm({ trainingClassId, date, attendees, canEdit }
             <h2 className="text-sm font-black text-zinc-950 md:text-base">{athlete.name}</h2>
             <div className="hidden md:block">
               {athlete.preferredName ? <p className="text-sm font-semibold text-zinc-600">{athlete.preferredName}</p> : null}
-              <p className="mt-1 text-sm text-zinc-600">{athlete.age} anos • {athlete.classStatus}</p>
+              <p className="mt-1 text-sm text-zinc-600">{athlete.age === null ? "Idade não informada" : `${athlete.age} anos`} • {athlete.classStatus}</p>
               <p className="mt-1 text-sm text-zinc-600">Restrição: {athlete.restrictions ?? "-"}</p>
               <p className="mt-1 text-sm text-zinc-600">Emergência: {athlete.emergency || "-"}</p>
             </div>

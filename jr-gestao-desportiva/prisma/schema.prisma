@@ -205,7 +205,7 @@ model Athlete {
   fullName         String
   preferredName    String?
   photoUrl         String?
-  birthDate        DateTime
+  birthDate        DateTime?
   cpf              String?              @unique
   rg               String?
   gender           Gender?

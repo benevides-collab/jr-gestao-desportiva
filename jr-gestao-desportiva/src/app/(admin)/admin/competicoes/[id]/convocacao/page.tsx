@@ -141,7 +141,7 @@ export default async function CompetitionCallPage({
                   <div>
                     <h2 className="font-black text-zinc-950">{athlete.fullName}</h2>
                     <p className="text-sm font-semibold text-zinc-600">
-                      {calculateAge(athlete.birthDate)} anos ·{" "}
+                      {calculateAge(athlete.birthDate) === null ? "Idade não informada" : `${calculateAge(athlete.birthDate)} anos`} ·{" "}
                       {athlete.classes.map((item) => item.trainingClass.name).join(", ") || "Sem turma"}
                     </p>
                   </div>
@@ -193,7 +193,7 @@ export default async function CompetitionCallPage({
 }
 
 function callChecks(athlete: {
-  birthDate: Date;
+  birthDate: Date | null;
   guardians: Array<{ isLegalGuardian: boolean; isEmergencyContact: boolean }>;
   medicalInfo: { restrictions: string | null; physicalRestrictions: string | null } | null;
   documents: Array<{
@@ -221,8 +221,10 @@ function callChecks(athlete: {
       document.documentType.name.toLowerCase().includes("autorização de participação") &&
       effectiveDocumentStatus(document) === "approved"
   );
-  const guardianOk = calculateAge(athlete.birthDate) >= 18 || hasLegalGuardian;
+  const age = calculateAge(athlete.birthDate);
+  const guardianOk = (age !== null && age >= 18) || hasLegalGuardian;
 
+  if (age === null) alerts.push("data de nascimento não informada");
   if (!medicalOk) alerts.push("sem atestado válido");
   if (requiredPending) alerts.push("documento obrigatório pendente");
   if (!authorizationOk) alerts.push("autorização de participação pendente");

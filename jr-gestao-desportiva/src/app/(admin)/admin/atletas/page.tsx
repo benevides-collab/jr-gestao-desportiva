@@ -286,7 +286,7 @@ const where = {
           <div className="space-y-3 md:hidden">
             {athletes.map((athlete) => {
               const age = calculateAge(athlete.birthDate);
-              const minor = age < 18;
+              const minor = age !== null && age < 18;
               const classesText =
                 athlete.classes.length > 0
                   ? athlete.classes
@@ -318,7 +318,7 @@ const where = {
                         </p>
                       ) : null}
                       <p className="mt-2 text-xs font-semibold text-zinc-600">
-                        {age} anos • {athleteStatusLabels[athlete.status]}
+                        {age === null ? "Idade não informada" : `${age} anos`} • {athleteStatusLabels[athlete.status]}
                       </p>
                       <p className="mt-1 break-words text-xs text-zinc-600">
                         {classesText}
@@ -364,7 +364,7 @@ const where = {
               <TableBody>
                 {athletes.map((athlete) => {
                   const age = calculateAge(athlete.birthDate);
-                  const minor = age < 18;
+                  const minor = age !== null && age < 18;
 
                   return (
                     <TableRow key={athlete.id}>
@@ -392,7 +392,7 @@ const where = {
                         </div>
                       </TableCell>
                       <TableCell>{athleteStatusLabels[athlete.status]}</TableCell>
-                      <TableCell>{age} anos</TableCell>
+                      <TableCell>{age === null ? "Idade não informada" : `${age} anos`}</TableCell>
                       <TableCell>
                         {athlete.gender ? genderLabels[athlete.gender] : "-"}
                       </TableCell>

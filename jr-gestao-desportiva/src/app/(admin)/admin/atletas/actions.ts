@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 
 import { getCurrentUser } from "@/lib/auth";
 import { registerAuditLog } from "@/lib/audit";
-import { isFutureDate } from "@/lib/athletes";
+import { isFutureDate, parseBirthDate } from "@/lib/athletes";
 import { parseDisabilities } from "@/lib/disabilities";
 import { canManageAthletes } from "@/lib/permissions";
 import { getPrisma } from "@/lib/prisma";
@@ -21,8 +21,12 @@ function requiredString(formData: FormData, key: string) {
   return String(formData.get(key) ?? "").trim();
 }
 
-function requiredDate(formData: FormData, key: string) {
-  return new Date(`${requiredString(formData, key)}T00:00:00.000Z`);
+function birthDateValue(formData: FormData, errorPath: string) {
+  try {
+    return parseBirthDate(requiredString(formData, "birthDate"));
+  } catch {
+    redirect(`${errorPath}?erro=data-invalida`);
+  }
 }
 
 function enrollmentYearValue(formData: FormData, errorPath: string) {
@@ -89,10 +93,10 @@ async function requireAthleteManager() {
 
 export async function createAthlete(formData: FormData) {
   const user = await requireAthleteManager();
-  const birthDate = requiredDate(formData, "birthDate");
+  const birthDate = birthDateValue(formData, "/admin/atletas/novo");
   const enrollmentYear = enrollmentYearValue(formData, "/admin/atletas/novo");
 
-  if (isFutureDate(birthDate)) {
+  if (birthDate && isFutureDate(birthDate)) {
     redirect("/admin/atletas/novo?erro=data-futura");
   }
 
@@ -149,10 +153,10 @@ export async function createAthlete(formData: FormData) {
 export async function updateAthlete(formData: FormData) {
   const user = await requireAthleteManager();
   const athleteId = requiredString(formData, "athleteId");
-  const birthDate = requiredDate(formData, "birthDate");
+  const birthDate = birthDateValue(formData, `/admin/atletas/${athleteId}/editar`);
   const enrollmentYear = enrollmentYearValue(formData, `/admin/atletas/${athleteId}/editar`);
 
-  if (isFutureDate(birthDate)) {
+  if (birthDate && isFutureDate(birthDate)) {
     redirect(`/admin/atletas/${athleteId}/editar?erro=data-futura`);
   }
 

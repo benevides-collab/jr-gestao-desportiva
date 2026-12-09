@@ -48,14 +48,13 @@ export function BirthDateField({ defaultValue = "" }: BirthDateFieldProps) {
 
   return (
     <div className="space-y-2">
-      <Label htmlFor="birthDate">Data de nascimento</Label>
+      <Label htmlFor="birthDate">Data de nascimento (opcional)</Label>
       <Input
         id="birthDate"
         name="birthDate"
         type="date"
         value={birthDate}
         onChange={(event) => setBirthDate(event.target.value)}
-        required
       />
       {age !== null ? (
         <p className="text-xs font-bold uppercase tracking-wide text-zinc-600">

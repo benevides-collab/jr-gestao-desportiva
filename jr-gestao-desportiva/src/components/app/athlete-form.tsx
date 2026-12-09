@@ -38,6 +38,10 @@ export function AthleteForm({ athlete, error }: AthleteFormProps) {
         <ErrorMessage>A data de nascimento não pode ser futura.</ErrorMessage>
       ) : null}
 
+      {error === "data-invalida" ? (
+        <ErrorMessage>Informe uma data de nascimento válida ou deixe o campo em branco.</ErrorMessage>
+      ) : null}
+
       {error === "ano-matricula-invalido" ? (
         <ErrorMessage>Informe um ano de matrícula válido, entre 1900 e o ano atual.</ErrorMessage>
       ) : null}

@@ -166,7 +166,7 @@ async function exportAthletes(params: URLSearchParams) {
 
     return (
       (minor === "sim" ? isMinor(athlete.birthDate) : true) &&
-      (minor === "nao" ? !isMinor(athlete.birthDate) : true) &&
+      (minor === "nao" ? isMinor(athlete.birthDate) === false : true) &&
       (legalGuardian === "com" ? hasLegalGuardian : true) &&
       (legalGuardian === "sem" ? !hasLegalGuardian : true) &&
       (school === "com" ? hasSchool : true) &&
@@ -201,7 +201,7 @@ async function exportAthletes(params: URLSearchParams) {
 
       return [
         athlete.fullName,
-        String(calculateAge(athlete.birthDate)),
+        String(calculateAge(athlete.birthDate) ?? "Não informada"),
         athlete.status,
         athlete.classes
           .map((link) => `${link.trainingClass.modality.name}/${link.trainingClass.name}`)
@@ -555,16 +555,20 @@ async function exportCriticalPendings(params: URLSearchParams) {
 
   const rows = athletes
     .filter((athlete) => (minor === "sim" ? isMinor(athlete.birthDate) : true))
-    .filter((athlete) => (minor === "nao" ? !isMinor(athlete.birthDate) : true))
+    .filter((athlete) => (minor === "nao" ? isMinor(athlete.birthDate) === false : true))
     .flatMap((athlete) => {
     const base = [
       athlete.fullName,
-      String(calculateAge(athlete.birthDate)),
+      String(calculateAge(athlete.birthDate) ?? "Não informada"),
       athlete.classes
         .map((link) => `${link.trainingClass.modality.name}/${link.trainingClass.name}`)
         .join(", "),
     ];
     const pendings: string[][] = [];
+
+    if (!athlete.birthDate) {
+      pendings.push([...base, "Data de nascimento não informada", "info", "Cadastro", "Completar a data de nascimento quando disponível."]);
+    }
 
     if (isMinor(athlete.birthDate) && !athlete.guardians.some((link) => link.isLegalGuardian)) {
       pendings.push([...base, "Atleta menor sem responsável legal", "critical", "Responsáveis", "Cadastrar ou vincular responsável legal."]);
