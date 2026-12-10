@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatDate } from "@/lib/athletes";
+import { groupChecklistDocuments } from "@/lib/document-checklist";
 import {
   appliesToAthlete,
   currentReferenceYear,
@@ -44,6 +45,7 @@ type AthleteDocumentRow = {
   documentTypeId: string;
   referenceYear: number | null;
   filePath: string | null;
+  replacedByDocumentId?: string | null;
   fileName: string | null;
   originalFileName: string | null;
   status: AthleteDocumentStatus;
@@ -112,19 +114,15 @@ export function AthleteDocumentsTab({
     );
   }
 
+  const checklist = groupChecklistDocuments(documents);
   const applicableTypes = documentTypes.filter((type) =>
-    appliesToAthlete(type, athlete.birthDate)
+    appliesToAthlete(type, athlete.birthDate) || Boolean(checklist.get(type.id)?.files.length)
   );
-  const requiredTypes = applicableTypes.filter((type) => type.isRequired);
-  const latestByType = new Map<string, AthleteDocumentRow>();
-
-  for (const document of documents) {
-    if (!latestByType.has(document.documentTypeId)) {
-      latestByType.set(document.documentTypeId, document);
-    }
-  }
-
-  const pendingRequired = requiredTypes.filter((type) => !latestByType.get(type.id));
+  const requiredTypes = applicableTypes.filter((type) => type.isRequired && appliesToAthlete(type, athlete.birthDate));
+  const pendingRequired = requiredTypes.filter((type) => {
+    const document = checklist.get(type.id)?.document;
+    return !document || document.status === "pending";
+  });
   const expiredDocuments = documents.filter((document) =>
     isDocumentExpired(document.expirationDate ?? document.expiresAt)
   );
@@ -249,7 +247,7 @@ export function AthleteDocumentsTab({
         <CardContent className="p-0">
           <div className="space-y-3 p-4 md:hidden">
             {applicableTypes.map((type) => {
-              const document = latestByType.get(type.id);
+              const document = checklist.get(type.id)?.document;
               const status = document ? effectiveDocumentStatus(document) : "pending";
 
               return (
@@ -272,20 +270,14 @@ export function AthleteDocumentsTab({
                   <dl className="mt-3 grid grid-cols-2 gap-3 text-xs text-zinc-600">
                     <div>
                       <dt className="font-bold uppercase text-zinc-500">Obrigatório</dt>
-                      <dd>{type.isRequired ? "Sim" : "Não"}</dd>
+                      <dd>{type.isRequired && appliesToAthlete(type, athlete.birthDate) ? "Sim" : "Não"}</dd>
                     </div>
                     <div>
                       <dt className="font-bold uppercase text-zinc-500">Validade</dt>
                       <dd>{formatDate(document?.expirationDate ?? document?.expiresAt)}</dd>
                     </div>
                   </dl>
-                  {document?.filePath ? (
-                    <Button asChild variant="secondary" size="sm" className="mt-3 w-full">
-                      <Link href={`/admin/documentos/arquivo/${document.id}`} target="_blank">
-                        Visualizar
-                      </Link>
-                    </Button>
-                  ) : null}
+                  <div className="mt-3"><ChecklistFiles documents={checklist.get(type.id)?.files ?? []} /></div>
                   {canManage ? (
                     <div className="mt-3">
                       <DocumentActions
@@ -320,7 +312,7 @@ export function AthleteDocumentsTab({
             </thead>
             <tbody className="divide-y divide-zinc-200">
               {applicableTypes.map((type) => {
-                const document = latestByType.get(type.id);
+                const document = checklist.get(type.id)?.document;
                 const status = document
                   ? effectiveDocumentStatus(document)
                   : "pending";
@@ -335,7 +327,7 @@ export function AthleteDocumentsTab({
   : "Não informado"}
                       </p>
                     </td>
-                    <td className="px-4 py-3">{type.isRequired ? "Sim" : "Não"}</td>
+                    <td className="px-4 py-3">{type.isRequired && appliesToAthlete(type, athlete.birthDate) ? "Sim" : "Não"}</td>
                     <td className="px-4 py-3">
                       <Badge className={documentStatusClass(status)}>
                         {documentStatusLabel(status)}
@@ -345,18 +337,7 @@ export function AthleteDocumentsTab({
                       {formatDate(document?.expirationDate ?? document?.expiresAt)}
                     </td>
                     <td className="px-4 py-3">
-                      {document?.filePath ? (
-                        <Button asChild variant="secondary" size="sm">
-                          <Link
-                            href={`/admin/documentos/arquivo/${document.id}`}
-                            target="_blank"
-                          >
-                            Visualizar
-                          </Link>
-                        </Button>
-                      ) : (
-                        "-"
-                      )}
+                      <ChecklistFiles documents={checklist.get(type.id)?.files ?? []} />
                     </td>
                     <td className="min-w-80 px-4 py-3">
                       {canManage ? (
@@ -493,6 +474,25 @@ export function AthleteDocumentsTab({
           ) : null}
         </CardContent>
       </Card>
+    </div>
+  );
+}
+
+function ChecklistFiles({ documents }: { documents: AthleteDocumentRow[] }) {
+  if (!documents.length) return <p className="text-xs text-zinc-500">Nenhum arquivo enviado.</p>;
+  return (
+    <div className="min-w-48 space-y-2">
+      <p className="text-xs font-semibold text-zinc-600">{documents.length} {documents.length === 1 ? "arquivo vinculado" : "arquivos vinculados"}</p>
+      <ul className="space-y-3">
+        {documents.map((document) => (
+          <li key={document.id}>
+            <Link href={`/admin/documentos/arquivo/${document.id}`} target="_blank" rel="noopener noreferrer" prefetch={false} className="break-words text-sm font-semibold text-jr-red underline underline-offset-2">
+              {document.originalFileName ?? document.fileName ?? "Visualizar arquivo"}
+            </Link>
+            <p className="mt-1 text-xs text-zinc-500">{documentStatusLabel(effectiveDocumentStatus(document))}</p>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
