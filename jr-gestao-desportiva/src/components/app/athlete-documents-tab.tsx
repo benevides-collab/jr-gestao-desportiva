@@ -417,6 +417,13 @@ export function AthleteDocumentsTab({
                       <dd>{document.reviewedByUser?.name ?? "-"} • {formatDate(document.reviewedAt)}</dd>
                     </div>
                   </dl>
+                  {document.filePath ? (
+                    <Button asChild variant="secondary" size="sm" className="mt-3">
+                      <Link href={`/admin/documentos/arquivo/${document.id}`} target="_blank" rel="noopener noreferrer" prefetch={false}>
+                        Visualizar arquivo
+                      </Link>
+                    </Button>
+                  ) : null}
                 </div>
               );
             })}
@@ -451,6 +458,11 @@ export function AthleteDocumentsTab({
                       <p className="mt-1 font-normal text-zinc-600">
                         {document.originalFileName ?? document.fileName ?? "-"}
                       </p>
+                      {document.filePath ? (
+                        <Link href={`/admin/documentos/arquivo/${document.id}`} target="_blank" rel="noopener noreferrer" prefetch={false} className="mt-2 inline-block text-sm font-semibold text-jr-red underline underline-offset-2">
+                          Visualizar arquivo
+                        </Link>
+                      ) : null}
                     </td>
                     <td className="px-4 py-3">
                       <Badge className={documentStatusClass(status)}>
